@@ -12,6 +12,9 @@ export default function HomePage() {
             <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100">
               المرحلة 1A — الأساس
             </span>
+            <Link href="/clinic/noor-dental" className="font-medium text-teal-800 hover:underline">
+              موقع عيادة تجريبية
+            </Link>
             <Link href="/login" className="font-medium text-teal-800 hover:underline">
               تسجيل الدخول
             </Link>

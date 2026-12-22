@@ -11,6 +11,17 @@ export const APPOINTMENT_STATUSES = [
 
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
+export const STATUS_LABELS_AR: Record<AppointmentStatus, string> = {
+  BOOKED: "محجوز",
+  CONFIRMED: "مؤكد",
+  ARRIVED: "حضر",
+  WAITING: "في الانتظار",
+  IN_CONSULTATION: "داخل الكشف",
+  COMPLETED: "مكتمل",
+  CANCELLED: "ملغي",
+  NO_SHOW: "لم يحضر",
+};
+
 export const TERMINAL_STATUSES: readonly AppointmentStatus[] = [
   "COMPLETED",
   "CANCELLED",

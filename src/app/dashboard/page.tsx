@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 // Authenticated runtime route: block prerendering instead of caching
@@ -6,7 +7,13 @@ export const instant = false;
 import { getCurrentSession } from "@/lib/auth/session";
 import { queryGlobal, withTenant } from "@/lib/db";
 import type { Role } from "@/modules/access/permissions";
+import type { AppointmentStatus } from "@/modules/appointments/state-machine";
+import {
+  DENTAL_TEMPLATE,
+  PHYSIOTHERAPY_TEMPLATE,
+} from "@/modules/specialties/templates";
 import LogoutButton from "./logout-button";
+import TransitionControl from "./transition-control";
 
 const ROLE_LABELS: Record<Role, string> = {
   OWNER: "مالك العيادة",
@@ -18,17 +25,6 @@ const ROLE_LABELS: Record<Role, string> = {
   PLATFORM_ENGINEER: "مهندس المنصة",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  BOOKED: "محجوز",
-  CONFIRMED: "مؤكد",
-  ARRIVED: "حضر",
-  WAITING: "في الانتظار",
-  IN_CONSULTATION: "داخل الكشف",
-  COMPLETED: "مكتمل",
-  CANCELLED: "ملغي",
-  NO_SHOW: "لم يحضر",
-};
-
 interface AppointmentRow {
   id: string;
   starts_at_text: string;
@@ -36,6 +32,7 @@ interface AppointmentRow {
   status: string;
   patient_name: string;
   service_name_ar: string;
+  specialty_code: string;
 }
 
 /** DB TIMESTAMPs are UTC walls; format them as Asia/Riyadh local times. */
@@ -106,10 +103,12 @@ export default async function DashboardPage() {
               a."endsAt"::text AS ends_at_text,
               a."status",
               p."fullName" AS patient_name,
-              s."name_ar" AS service_name_ar
+              s."name_ar" AS service_name_ar,
+              sp."code" AS specialty_code
        FROM "appointments" a
        JOIN "patients" p ON p."id" = a."patientId"
        JOIN "services" s ON s."id" = a."serviceId"
+       JOIN "specialties" sp ON sp."id" = s."specialtyId"
        WHERE a."startsAt" >= $1 AND a."startsAt" < $2
        ORDER BY a."startsAt" ASC`,
       [start, end],
@@ -140,7 +139,15 @@ export default async function DashboardPage() {
             {branchNames.length ? branchNames.join("، ") : "كل الفروع"}
           </p>
         </div>
-        <LogoutButton />
+        <div className="flex gap-2">
+          <Link
+            href="/dashboard/book"
+            className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800"
+          >
+            حجز جديد
+          </Link>
+          <LogoutButton />
+        </div>
       </header>
 
       <section aria-label="ملخص اليوم" className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -175,9 +182,15 @@ export default async function DashboardPage() {
                 </span>
                 <span className="font-medium text-slate-900">{a.patient_name}</span>
                 <span className="text-slate-500">{a.service_name_ar}</span>
-                <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100">
-                  {STATUS_LABELS[a.status] ?? a.status}
-                </span>
+                <TransitionControl
+                  appointmentId={a.id}
+                  currentStatus={a.status as AppointmentStatus}
+                  cancellationReasons={
+                    a.specialty_code === "PHYSIOTHERAPY"
+                      ? PHYSIOTHERAPY_TEMPLATE.cancellationReasons
+                      : DENTAL_TEMPLATE.cancellationReasons
+                  }
+                />
               </li>
             ))}
           </ul>
