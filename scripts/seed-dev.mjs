@@ -1,0 +1,227 @@
+// Seeds the demo dental clinic into the LOCAL DEV database only.
+// Idempotent (fixed ids + ON CONFLICT DO NOTHING / DO UPDATE for users).
+// Run while `npm run db:dev` is up:  npm run db:seed
+import { execFileSync } from "node:child_process";
+import { randomBytes, scryptSync } from "node:crypto";
+import path from "node:path";
+import { Client } from "pg";
+
+const PORT = 55433;
+const ownerUrl = `postgresql://clinic:clinic123@127.0.0.1:${PORT}/clinic_saas`;
+const PASSWORD = process.env.SEED_PASSWORD ?? "Clinic123!";
+
+function hashPassword(pw) {
+  const salt = randomBytes(16).toString("hex");
+  return `scrypt:${salt}:${scryptSync(pw, salt, 64).toString("hex")}`;
+}
+
+function riyadhToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date()); // YYYY-MM-DD
+}
+
+function riyadhTimeToUtcWall(dateStr, hhmm) {
+  // Riyadh is UTC+3 (no DST): local wall time -> UTC wall string for TIMESTAMP cols.
+  return new Date(`${dateStr}T${hhmm}:00+03:00`).toISOString().slice(0, 19);
+}
+
+function plusDays(dateStr, days) {
+  const d = new Date(`${dateStr}T12:00:00+03:00`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+execFileSync(
+  process.execPath,
+  [path.join(process.cwd(), "node_modules", "prisma", "build", "index.js"), "migrate", "deploy"],
+  { env: { ...process.env, DATABASE_URL: ownerUrl }, stdio: "inherit" },
+);
+
+const db = new Client({ connectionString: ownerUrl });
+await db.connect();
+
+const pw = hashPassword(PASSWORD);
+const today = riyadhToday();
+const tomorrow = plusDays(today, 1);
+
+// Tenant + subscription + branch
+await db.query(
+  `INSERT INTO "tenants" ("id","slug","name_ar","name_en","updatedAt")
+   VALUES ('tenant-demo','noor-dental','عيادة النور لطب الأسنان','Noor Dental Clinic', now())
+   ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "subscriptions" ("id","tenantId","status","planCode","updatedAt")
+   VALUES ('sub-demo','tenant-demo','TRIAL','phase1', now()) ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "branches" ("id","tenantId","slug","name_ar","name_en")
+   VALUES ('branch-demo','tenant-demo','main','الفرع الرئيسي','Main Branch')
+   ON CONFLICT DO NOTHING`,
+);
+
+// Specialties (both test templates exist as data on the same core)
+await db.query(
+  `INSERT INTO "specialties" ("id","tenantId","code","name_ar","name_en") VALUES
+   ('spec-dental','tenant-demo','DENTAL','طب الأسنان','Dentistry'),
+   ('spec-physio','tenant-demo','PHYSIOTHERAPY','العلاج الطبيعي','Physiotherapy')
+   ON CONFLICT DO NOTHING`,
+);
+
+// Services
+const services = [
+  ["svc-consult", "spec-dental", "CONSULT", "كشف وتشخيص", "Consultation & diagnosis", 200, 30, false],
+  ["svc-cleaning", "spec-dental", "CLEANING", "تنظيف وتلميع الأسنان", "Cleaning & polishing", 250, 45, false],
+  ["svc-followup", "spec-dental", "FOLLOWUP", "مراجعة علاج", "Treatment review", 100, 20, false],
+  ["svc-pt-session", "spec-physio", "PT_SESSION", "جلسة علاج طبيعي", "Physiotherapy session", 180, 45, true],
+];
+for (const s of services) {
+  await db.query(
+    `INSERT INTO "services"
+     ("id","tenantId","specialtyId","code","name_ar","name_en","price","durationMinutes","preparationRequired")
+     VALUES ($1,'tenant-demo',$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
+    s,
+  );
+}
+
+// Users (dev passwords only — SEED_PASSWORD env or default Clinic123!)
+const users = [
+  ["user-owner", "owner@noor.test", "مالك العيادة", false],
+  ["user-reception", "reception@noor.test", "موظف الاستقبال", false],
+  ["user-doctor", "doctor@noor.test", "طبيب الأسنان", false],
+  ["user-engineer", "platform@clinic-saas.local", "مهندس المنصة", true],
+];
+for (const [id, email, name, eng] of users) {
+  await db.query(
+    `INSERT INTO "users" ("id","email","name","passwordHash","isPlatformEngineer")
+     VALUES ($1,$2,$3,$4,$5)
+     ON CONFLICT (email) DO UPDATE SET "passwordHash" = EXCLUDED."passwordHash"`,
+    [id, email, name, pw, eng],
+  );
+}
+
+// Memberships
+const memberships = [
+  ["mem-owner", "user-owner", "OWNER", []],
+  ["mem-reception", "user-reception", "RECEPTION", ["branch-demo"]],
+  ["mem-doctor", "user-doctor", "DOCTOR", ["branch-demo"]],
+];
+for (const [id, userId, role, branchIds] of memberships) {
+  await db.query(
+    `INSERT INTO "memberships" ("id","userId","tenantId","role","branchIds")
+     VALUES ($1,$2,'tenant-demo',$3,$4)
+     ON CONFLICT ("userId","tenantId") DO UPDATE SET "role" = EXCLUDED."role", "branchIds" = EXCLUDED."branchIds"`,
+    [id, userId, role, branchIds],
+  );
+}
+
+// Doctor + weekly schedule Mon-Fri 09:00-17:00 + one leave exception tomorrow
+await db.query(
+  `INSERT INTO "doctor_profiles" ("id","tenantId","userId","specialtyId","displayNameAr","displayNameEn")
+   VALUES ('doc-demo','tenant-demo','user-doctor','spec-dental','د. أحمد (أسنان)','Dr. Ahmed (Dentist)')
+   ON CONFLICT DO NOTHING`,
+);
+for (const weekday of [1, 2, 3, 4, 5]) {
+  await db.query(
+    `INSERT INTO "doctor_schedules" ("id","tenantId","doctorId","branchId","weekday","startMinute","endMinute")
+     VALUES ($1,'tenant-demo','doc-demo','branch-demo',$2,540,1020)
+     ON CONFLICT DO NOTHING`,
+    [`sched-demo-${weekday}`, weekday],
+  );
+}
+await db.query(
+  `INSERT INTO "schedule_exceptions" ("id","tenantId","doctorId","branchId","date","type","reason")
+   VALUES ('exc-demo-leave','tenant-demo','doc-demo','branch-demo',$1,'DAY_OFF','إجازة تجريبية')
+   ON CONFLICT DO NOTHING`,
+  [tomorrow],
+);
+
+// Patients + branch links + consents
+const patients = [
+  ["pat-demo-1", "سارة محمد التجريبية", "0555000001"],
+  ["pat-demo-2", "خالد عمر التجريبي", "0555000002"],
+];
+for (const [id, name, phone] of patients) {
+  await db.query(
+    `INSERT INTO "patients" ("id","tenantId","fullName","phone","updatedAt")
+     VALUES ($1,'tenant-demo',$2,$3, now()) ON CONFLICT DO NOTHING`,
+    [id, name, phone],
+  );
+  await db.query(
+    `INSERT INTO "patient_branches" ("patientId","branchId") VALUES ($1,'branch-demo')
+     ON CONFLICT DO NOTHING`,
+    [id],
+  );
+  await db.query(
+    `INSERT INTO "consents" ("id","tenantId","patientId","type","status","source","capturedById")
+     VALUES ($1,'tenant-demo',$2,'TREATMENT_COMMS','GRANTED','clinic','user-reception')
+     ON CONFLICT DO NOTHING`,
+    [`consent-${id}`, id],
+  );
+}
+
+// Today's appointments (Riyadh local 09:00 / 09:30 / 10:15)
+const appts = [
+  ["appt-demo-1", "pat-demo-1", "svc-consult", "09:00", "09:30", "CONFIRMED", 200, 30],
+  ["appt-demo-2", "pat-demo-2", "svc-cleaning", "09:30", "10:15", "WAITING", 250, 45],
+  ["appt-demo-3", "pat-demo-1", "svc-followup", "10:15", "10:35", "BOOKED", 100, 20],
+];
+for (const [id, patientId, serviceId, from, to, status, price, dur] of appts) {
+  await db.query(
+    `INSERT INTO "appointments"
+     ("id","tenantId","branchId","patientId","doctorId","serviceId","startsAt","endsAt","status","priceSnapshot","durationMinutesSnapshot","bookedById","updatedAt")
+     VALUES ($1,'tenant-demo','branch-demo',$2,'doc-demo',$3,$4,$5,$6,$7,$8,'user-reception', now())
+     ON CONFLICT DO NOTHING`,
+    [
+      id,
+      patientId,
+      serviceId,
+      riyadhTimeToUtcWall(today, from),
+      riyadhTimeToUtcWall(today, to),
+      status,
+      price,
+      dur,
+    ],
+  );
+}
+
+// Versioned custom-field schema for dental encounters (mirrors templates.ts)
+await db.query(
+  `INSERT INTO "custom_field_schemas" ("id","tenantId","specialtyId","entityType","version","fields")
+   VALUES ('cfs-dental-encounter','tenant-demo','spec-dental','ENCOUNTER',1,$1)
+   ON CONFLICT DO NOTHING`,
+  [
+    JSON.stringify([
+      { key: "toothNumber", labelAr: "رقم السن", labelEn: "Tooth number", type: "number", required: true },
+      { key: "painScale", labelAr: "شدة الألم", labelEn: "Pain scale", type: "select", required: true, options: ["none", "mild", "moderate", "severe"] },
+    ]),
+  ],
+);
+
+// One internal task + one in-app notification template (no clinical details)
+await db.query(
+  `INSERT INTO "tasks" ("id","tenantId","branchId","patientId","assigneeId","titleAr","titleEn","dueAt")
+   VALUES ('task-demo-1','tenant-demo','branch-demo','pat-demo-1','user-reception','متابعة تأكيد موعد الغد','Confirm tomorrow appointment', now() + interval '1 day')
+   ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "notification_templates" ("id","tenantId","code","channel","language","version","body")
+   VALUES ('ntpl-reminder-ar','tenant-demo','appointment_reminder','IN_APP','ar',1,'تذكير: لديك موعد غداً في العيادة. للاستفسار تواصل معنا.')
+   ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "audit_logs" ("id","tenantId","userId","action","entityType","entityId")
+   VALUES ('audit-seed','tenant-demo','user-engineer','seed.dev','tenant','tenant-demo')
+   ON CONFLICT DO NOTHING`,
+);
+
+await db.end();
+console.log("SEED_OK tenant=tenant-demo (noor-dental)");
+console.log(`Dev logins (password: ${PASSWORD}):`);
+console.log("  owner@noor.test / reception@noor.test / doctor@noor.test");
+console.log("  platform@clinic-saas.local (engineer, no clinic data access)");
+console.log(`Today (${today}, Asia/Riyadh): 3 appointments seeded.`);

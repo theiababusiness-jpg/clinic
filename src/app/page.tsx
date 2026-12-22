@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // Platform foundation page (Phase 1A). This is NOT a clinic public site yet;
 // the per-clinic site template comes after tenant/branch seeding works.
 export default function HomePage() {
@@ -6,8 +8,13 @@ export default function HomePage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <p className="text-lg font-bold text-teal-800">نظام إدارة العيادات</p>
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100">
-            المرحلة 1A — الأساس
+          <span className="flex items-center gap-3">
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100">
+              المرحلة 1A — الأساس
+            </span>
+            <Link href="/login" className="font-medium text-teal-800 hover:underline">
+              تسجيل الدخول
+            </Link>
           </span>
         </div>
       </header>

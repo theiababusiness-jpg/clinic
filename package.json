@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
-    "db:verify": "node scripts/verify-db.mjs"
+    "db:verify": "node scripts/verify-db.mjs",
+    "db:dev": "node scripts/dev-db.mjs",
+    "db:seed": "node scripts/seed-dev.mjs"
   },
   "dependencies": {
     "@prisma/client": "^7.10.1",

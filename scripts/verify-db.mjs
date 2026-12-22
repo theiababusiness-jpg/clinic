@@ -8,7 +8,7 @@ import path from "node:path";
 import EmbeddedPostgres from "embedded-postgres";
 import { Client } from "pg";
 
-const PORT = 55433;
+const PORT = 55434; // distinct from the persistent dev DB (55433)
 const OWNER_USER = "clinic";
 const OWNER_PASS = "clinic123";
 const APP_USER = "clinic_app";

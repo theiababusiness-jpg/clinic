@@ -165,11 +165,30 @@ model User {
   email        String   @unique
   name         String
   passwordHash String?
+  // Platform engineer (you): global role with NO default access to any
+  // clinic's patient data. Tenant access only via break-glass grants.
+  isPlatformEngineer Boolean @default(false)
   createdAt    DateTime @default(now())
 
   memberships Membership[]
+  sessions    Session[]
 
   @@map("users")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  // Only the SHA-256 hash of the random bearer token is stored.
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenantId  String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
 }
 
 model Membership {
