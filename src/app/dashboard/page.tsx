@@ -31,6 +31,7 @@ interface AppointmentRow {
   ends_at_text: string;
   status: string;
   patient_name: string;
+  patient_id: string;
   service_name_ar: string;
   specialty_code: string;
 }
@@ -102,7 +103,7 @@ export default async function DashboardPage() {
               a."startsAt"::text AS starts_at_text,
               a."endsAt"::text AS ends_at_text,
               a."status",
-              p."fullName" AS patient_name,
+              p."fullName" AS patient_name, p."id" AS patient_id,
               s."name_ar" AS service_name_ar,
               sp."code" AS specialty_code
        FROM "appointments" a
@@ -180,8 +181,21 @@ export default async function DashboardPage() {
                 <span dir="ltr" className="font-mono text-sm text-slate-700">
                   {formatRiyadhTime(a.starts_at_text)}–{formatRiyadhTime(a.ends_at_text)}
                 </span>
-                <span className="font-medium text-slate-900">{a.patient_name}</span>
+                <Link
+                  href={`/dashboard/patients/${a.patient_id}`}
+                  className="font-medium text-slate-900 hover:text-teal-800 hover:underline"
+                >
+                  {a.patient_name}
+                </Link>
                 <span className="text-slate-500">{a.service_name_ar}</span>
+                {(a.status === "IN_CONSULTATION" || a.status === "COMPLETED") && (
+                  <Link
+                    href={`/dashboard/appointments/${a.id}/visit`}
+                    className="rounded-md bg-teal-700 px-2 py-1 text-xs font-medium text-white hover:bg-teal-800"
+                  >
+                    الزيارة
+                  </Link>
+                )}
                 <TransitionControl
                   appointmentId={a.id}
                   currentStatus={a.status as AppointmentStatus}

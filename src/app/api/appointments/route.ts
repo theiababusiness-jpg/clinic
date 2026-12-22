@@ -7,6 +7,7 @@ import {
   addMinutesToUtcWall,
   hhmmToMinutes,
   riyadhLocalToUtcWall,
+  riyadhToday,
   weekdayOfRiyadhDate,
 } from "@/modules/appointments/booking-window";
 import { validateCustomFields } from "@/modules/custom-fields/schema";
@@ -100,6 +101,18 @@ export async function POST(request: Request) {
         customFields.chiefComplaint = body.chiefComplaint.trim();
         const valid = validateCustomFields(template.appointmentCustomFields, customFields);
         if (!valid.ok) throw Object.assign(new Error("invalid_custom_field"), { status: 422 });
+      }
+
+      // Reject bookings in the past (clinic-local Riyadh time).
+      const today = riyadhToday();
+      const nowParts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Riyadh",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date());
+      if (body.date < today || (body.date === today && body.startTime <= nowParts)) {
+        throw Object.assign(new Error("past_time"), { status: 422 });
       }
 
       // Schedule guard (weekly hours + leave/day-off exceptions).
@@ -201,6 +214,9 @@ export async function POST(request: Request) {
         { error: "هذا الوقت محجوز لهذا الطبيب، اختر وقتاً آخر" },
         { status: 409 },
       );
+    }
+    if (e.message === "past_time") {
+      return Response.json({ error: "لا يمكن الحجز في وقت مضى" }, { status: 422 });
     }
     if (e.message === "outside_schedule") {
       return Response.json(
