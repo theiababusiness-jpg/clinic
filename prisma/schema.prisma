@@ -1,0 +1,529 @@
+// Clinic SaaS core schema — Phase 1A
+// Isolation note: every tenant-owned table carries tenant_id. Row-Level
+// Security policies (app.tenant_id) are added in the first migration SQL
+// together with the booking exclusion constraint (btree_gist).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  CLINIC_ADMIN
+  RECEPTION
+  DOCTOR
+  LAB
+  PATIENT
+  PLATFORM_ENGINEER
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  ARRIVED
+  WAITING
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ConsentType {
+  TREATMENT_COMMS
+  MARKETING
+  DATA_SHARING
+}
+
+enum ConsentStatus {
+  GRANTED
+  WITHDRAWN
+}
+
+enum ClinicalRecordType {
+  DIAGNOSIS
+  PROCEDURE
+  NOTE
+  PRESCRIPTION
+  LAB_ORDER
+  LAB_RESULT
+  IMAGING
+  TREATMENT_PLAN
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED_NO_CONSENT
+}
+
+enum ScheduleExceptionType {
+  LEAVE
+  DAY_OFF
+  EXTRA_HOURS
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameAr    String   @map("name_ar")
+  nameEn    String   @map("name_en")
+  currency  String   @default("SAR")
+  timezone  String   @default("Asia/Riyadh")
+  // Legal medical-record retention (years). Set from the Saudi regulatory
+  // reference before production; never hard-delete medical records.
+  retentionYears Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subscription           Subscription?
+  branches               Branch[]
+  memberships            Membership[]
+  patients               Patient[]
+  consents               Consent[]
+  specialties            Specialty[]
+  services               Service[]
+  doctors                DoctorProfile[]
+  schedules              DoctorSchedule[]
+  scheduleExceptions     ScheduleException[]
+  appointments           Appointment[]
+  appointmentTransitions AppointmentTransition[]
+  encounters             Encounter[]
+  clinicalRecords        ClinicalRecord[]
+  documents              ClinicalDocument[]
+  tasks                  Task[]
+  notificationTemplates  NotificationTemplate[]
+  notificationDeliveries NotificationDelivery[]
+  auditLogs              AuditLog[]
+  fieldSchemas           CustomFieldSchema[]
+
+  @@map("tenants")
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  tenantId         String             @unique
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status           SubscriptionStatus @default(TRIAL)
+  planCode         String             @default("phase1")
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
+model Branch {
+  id        String  @id @default(cuid())
+  tenantId  String
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  slug      String
+  nameAr    String  @map("name_ar")
+  nameEn    String  @map("name_en")
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+
+  patientBranches PatientBranch[]
+  schedules       DoctorSchedule[]
+  exceptions      ScheduleException[]
+  appointments    Appointment[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@map("branches")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String?
+  createdAt    DateTime @default(now())
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  role      Role
+  // Branch scope. Empty means all tenant branches for OWNER/CLINIC_ADMIN;
+  // other roles must list the branches they may access.
+  branchIds String[] @default([])
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@map("memberships")
+}
+
+model Patient {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fullName     String
+  phone        String
+  email        String?
+  nationalId   String?
+  birthDate    DateTime? @db.Date
+  gender       String?
+  isMinor      Boolean   @default(false)
+  guardianName String?
+  guardianPhone String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  branches    PatientBranch[]
+  consents    Consent[]
+  appointments Appointment[]
+  encounters  Encounter[]
+  documents   ClinicalDocument[]
+
+  @@index([tenantId, phone])
+  @@map("patients")
+}
+
+model PatientBranch {
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  branchId  String
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([patientId, branchId])
+  @@map("patient_branches")
+}
+
+model Consent {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type          ConsentType
+  status        ConsentStatus @default(GRANTED)
+  grantedAt     DateTime      @default(now())
+  withdrawnAt   DateTime?
+  source        String        @default("clinic")
+  capturedById  String?
+
+  @@index([tenantId, patientId, type])
+  @@map("consents")
+}
+
+model Specialty {
+  id     String  @id @default(cuid())
+  tenantId String
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code   String
+  nameAr String  @map("name_ar")
+  nameEn String  @map("name_en")
+  isActive Boolean @default(true)
+
+  services    Service[]
+  doctors     DoctorProfile[]
+  fieldSchemas CustomFieldSchema[]
+
+  @@unique([tenantId, code])
+  @@map("specialties")
+}
+
+model Service {
+  id                   String  @id @default(cuid())
+  tenantId             String
+  tenant               Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialtyId          String
+  specialty            Specialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  code                 String
+  nameAr               String  @map("name_ar")
+  nameEn               String  @map("name_en")
+  price                Decimal @db.Decimal(12, 2)
+  currency             String  @default("SAR")
+  durationMinutes      Int
+  preparationRequired  Boolean @default(false)
+  preparationNotesAr   String?
+  preparationNotesEn   String?
+  isActive             Boolean @default(true)
+
+  appointments Appointment[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, specialtyId])
+  @@map("services")
+}
+
+model DoctorProfile {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId      String    @unique
+  specialtyId String
+  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  displayNameAr String?
+  displayNameEn String?
+
+  schedules   DoctorSchedule[]
+  exceptions  ScheduleException[]
+  appointments Appointment[]
+  encounters  Encounter[]
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@map("doctor_profiles")
+}
+
+model DoctorSchedule {
+  id          String @id @default(cuid())
+  tenantId    String
+  tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  weekday     Int // 0=Sunday .. 6=Saturday, clinic-local day
+  startMinute Int // minutes from local midnight
+  endMinute   Int
+
+  @@unique([doctorId, branchId, weekday])
+  @@index([tenantId, doctorId])
+  @@map("doctor_schedules")
+}
+
+model ScheduleException {
+  id          String              @id @default(cuid())
+  tenantId    String
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      DoctorProfile       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  date        DateTime            @db.Date
+  type        ScheduleExceptionType
+  startMinute Int?
+  endMinute   Int?
+  reason      String?
+
+  @@index([tenantId, doctorId, date])
+  @@map("schedule_exceptions")
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  tenantId        String
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId        String
+  branch          Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  patientId       String
+  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId        String
+  doctor          DoctorProfile     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  serviceId       String
+  service         Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  startsAt        DateTime // stored UTC, displayed in clinic timezone
+  endsAt          DateTime
+  status          AppointmentStatus @default(BOOKED)
+  // Snapshots: later price/duration edits must not rewrite history.
+  priceSnapshot           Decimal @db.Decimal(12, 2)
+  durationMinutesSnapshot Int
+  currency                String  @default("SAR")
+  customFields            Json    @default("{}")
+  bookedById              String
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  transitions AppointmentTransition[]
+  encounter   Encounter?
+
+  @@index([tenantId, startsAt])
+  @@index([tenantId, doctorId, startsAt])
+  @@index([tenantId, patientId])
+  @@map("appointments")
+}
+
+model AppointmentTransition {
+  id            String            @id @default(cuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointmentId String
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromStatus    AppointmentStatus
+  toStatus      AppointmentStatus
+  reason        String?
+  actorId       String
+  createdAt     DateTime          @default(now())
+
+  @@index([appointmentId, createdAt])
+  @@map("appointment_transitions")
+}
+
+model Encounter {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointmentId String   @unique
+  appointment  Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctorId     String
+  doctor       DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  records   ClinicalRecord[]
+  documents ClinicalDocument[]
+
+  @@index([tenantId, patientId])
+  @@map("encounters")
+}
+
+model ClinicalRecord {
+  id            String             @id @default(cuid())
+  tenantId      String
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  encounterId   String
+  encounter     Encounter          @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  type          ClinicalRecordType
+  sectionKey    String
+  version       Int
+  title         String?
+  body          String
+  customFields  Json               @default("{}")
+  authorId      String
+  signedById    String?
+  signedAt      DateTime?
+  createdAt     DateTime           @default(now())
+
+  @@unique([encounterId, version])
+  @@index([tenantId, encounterId])
+  @@map("clinical_records")
+}
+
+model ClinicalDocument {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  encounterId String?
+  encounter   Encounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  kind        String
+  // Storage key must be prefixed with tenantId; access via short-lived signed URLs only.
+  storageKey  String
+  mimeType    String
+  uploadedById String
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId, patientId])
+  @@map("clinical_documents")
+}
+
+model Task {
+  id             String     @id @default(cuid())
+  tenantId       String
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId       String?
+  patientId      String?
+  assigneeId     String
+  titleAr        String
+  titleEn        String
+  status         TaskStatus @default(OPEN)
+  dueAt          DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime   @default(now())
+
+  @@index([tenantId, assigneeId, status])
+  @@map("tasks")
+}
+
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  tenantId  String
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code      String
+  channel   NotificationChannel
+  language  String // ar | en
+  version   Int
+  subject   String?
+  body      String
+  isActive  Boolean @default(true)
+
+  @@unique([tenantId, code, channel, language, version])
+  @@map("notification_templates")
+}
+
+model NotificationDelivery {
+  id          String               @id @default(cuid())
+  tenantId    String
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId   String?
+  channel     NotificationChannel
+  status      NotificationStatus   @default(PENDING)
+  // Redacted by policy: no clinical details are ever stored in payloads.
+  payload     Json                 @default("{}")
+  scheduledAt DateTime
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime             @default(now())
+
+  @@index([tenantId, status, scheduledAt])
+  @@map("notification_deliveries")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String?
+  tenant     Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
+}
+
+model CustomFieldSchema {
+  id          String  @id @default(cuid())
+  tenantId    String
+  tenant      Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  specialtyId String
+  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  entityType  String // PATIENT | APPOINTMENT | ENCOUNTER
+  version     Int
+  fields      Json
+
+  @@unique([tenantId, specialtyId, entityType, version])
+  @@map("custom_field_schemas")
+}
