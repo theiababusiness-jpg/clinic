@@ -140,7 +140,7 @@ ALTER TABLE "appointments"
   ADD CONSTRAINT appointments_doctor_no_overlap
   EXCLUDE USING gist (
     "doctorId" WITH =,
-    tstzrange("startsAt", "endsAt", '[)') WITH &&
+    tsrange("startsAt", "endsAt", '[)') WITH &&
   )
   WHERE ("status" NOT IN ('CANCELLED', 'NO_SHOW'));
 
@@ -172,7 +172,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  RAISE EXCEPTION '%s is append-only', TG_TABLE_NAME;
+  RAISE EXCEPTION 'table %s is append-only', TG_TABLE_NAME;
 END;
 $$;
 

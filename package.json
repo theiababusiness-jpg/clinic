@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:validate": "prisma validate",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "db:verify": "node scripts/verify-db.mjs"
   },
   "dependencies": {
     "@prisma/client": "^7.10.1",
@@ -22,10 +23,13 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "embedded-postgres": "^19.0.0-beta.20",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
@@ -33,6 +37,7 @@
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
-    "prisma@7.10.1": true
+    "prisma@7.10.1": true,
+    "@embedded-postgres/windows-x64@19.0.0-beta.20": true
   }
 }

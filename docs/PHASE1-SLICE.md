@@ -61,9 +61,15 @@
 1. ✅ تثبيت Node.js LTS على مستوى المستخدم (v26.15.1 + npm 11.21.3)
    وإضافته لمسار المستخدم، لأن حساب الجهاز بلا صلاحيات مسؤول؛ تثبيت
    Docker Desktop/خدمة Postgres كان سيتطلب مسؤولاً وWSL.
-2. ⏳ قاعدة Postgres المحلية: `docker-compose.yml` جاهز (Postgres 17)،
-   تُشغَّل عند تثبيت Docker أو تُستبدل بقاعدة تطوير مُدارة عبر
-   `DATABASE_URL` — بقاء Postgres+RLS كما هو في الحالتين.
+2. ✅ قاعدة Postgres المحلية مُشغَّلة للتحقق عبر `embedded-postgres`
+   (بلا صلاحيات مسؤول) و`npm run db:verify` = 12/12 ناجحاً على قاعدة
+   حية (RLS + تعارض + immutability). `docker-compose.yml` (Postgres 17،
+   UTF8) جاهز للإنتاج. ملاحظتا بيئة على جهاز التطوير هذا:
+   أ) ثنائيات embedded تحتاج مكتبات VC++ (`*140.dll`) غير المثبتة
+   نظامياً — نُسخت محلياً من Edge إلى ‏`node_modules/@embedded-postgres/windows-x64/native/bin`
+   (أو ثبّت Microsoft Visual C++ Redistributable).
+   ب) ‏initdb بترميز UTF8 يفشل مع لغة Windows العربية، لذا عنقود
+   التحقق المحلي بترميز المضيف (WIN1256) — الإنتاج Docker بـ UTF8.
 3. ✅ تهيئة Git، إنشاء تطبيق Next.js 16، وتركيب Prisma 7.10.1 المستقر
    (رُفض إصدار `8.0.0-rc.46` الذي اقترحه npm).
 4. ✅ خطوات مُتحقق منها: `prisma validate/generate`، 17 اختبار وحدة،
