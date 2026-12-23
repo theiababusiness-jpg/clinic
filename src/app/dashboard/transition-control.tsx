@@ -98,7 +98,7 @@ export default function TransitionControl({
   return (
     <div className="flex items-center gap-2">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${STATUS_STYLES[currentStatus]}`}
+        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ring-1 ${STATUS_STYLES[currentStatus]}`}
       >
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
         {STATUS_LABELS_AR[currentStatus]}

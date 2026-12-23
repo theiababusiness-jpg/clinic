@@ -97,10 +97,10 @@ export default function ClinicSettingsForms(props: Props) {
   }
 
   const selectClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600";
+    "w-full rounded-lg border border-slate-300 px-3 py-2 input-brand";
   const labelClass = "mb-1 block font-medium text-slate-800";
   const btnClass =
-    "rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60";
+    "rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60";
 
   return (
     <div className="space-y-8">
@@ -118,7 +118,7 @@ export default function ClinicSettingsForms(props: Props) {
               <span className="font-medium text-slate-900">{s.nameAr}</span>
               <span dir="ltr" className="text-sm text-slate-400">{s.code}</span>
               <span className="text-slate-600">{s.price} ر.س • {s.durationMinutes} دقيقة</span>
-              <span className={s.isActive ? "text-teal-700" : "text-red-600"}>
+              <span className={s.isActive ? "text-brand" : "text-red-600"}>
                 {s.isActive ? "مفعلة" : "موقوفة"}
               </span>
               {props.canManageServices && (

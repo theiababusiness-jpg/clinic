@@ -143,7 +143,7 @@ function PlanCard({
     <article className="rounded-2xl bg-[var(--surface)] p-5 ring-1 ring-[var(--line)]">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-bold text-[var(--ink)]">{plan.titleAr}</h3>
-        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
           {STATUS_LABELS[plan.status] ?? plan.status}
         </span>
         {plan.invoiceNumber && (
@@ -188,7 +188,7 @@ function PlanCard({
                   type="button"
                   disabled={busy || (item.deliveredSessions ?? 0) >= (item.plannedSessions ?? 0)}
                   onClick={() => void act(`/api/treatment-plan-items/${item.id}/sessions`, { delta: 1 })}
-                  className="rounded-md bg-teal-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50 dark:bg-teal-600"
+                  className="rounded-md btn-primary px-2 py-1 text-xs font-bold text-white disabled:opacity-50 "
                 >
                   + جلسة منجزة
                 </button>
@@ -212,7 +212,7 @@ function PlanCard({
               })),
             })
           }
-          className="mt-4 rounded-lg bg-white px-4 py-2 font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60 dark:bg-slate-900 dark:text-teal-200"
+          className="mt-4 rounded-lg bg-white px-4 py-2 font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60 dark:bg-slate-900 "
         >
           إنشاء نسخة معدّلة (تتطلب موافقة جديدة)
         </button>
@@ -238,7 +238,7 @@ function PlanCard({
           type="button"
           disabled={busy}
           onClick={() => void act(`/api/treatment-plans/${plan.id}/submit`, {})}
-          className="mt-4 rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+          className="mt-4 rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 "
         >
           تقديم للموافقة
         </button>
@@ -311,7 +311,7 @@ function PlanCard({
                   notes: note || undefined,
                 })
               }
-              className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+              className="rounded-lg btn-primary px-4 py-2 font-bold text-white disabled:opacity-60 "
             >
               {mode === "portal" ? "أوافق وأعتمد الخطة" : "تسجيل موافقة واعتماد"}
             </button>
@@ -523,7 +523,7 @@ export default function TreatmentPlans(props: Props) {
             <button
               type="submit"
               disabled={busy || !branchId}
-              className="rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+              className="rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 "
             >
               {busy ? "جارٍ الحفظ…" : "حفظ الخطة كمسودة"}
             </button>
@@ -565,7 +565,7 @@ export default function TreatmentPlans(props: Props) {
           <ul className="mt-3 divide-y divide-[var(--line)] text-sm">
             {props.payments.map((p) => (
               <li key={p.id} className="flex flex-wrap gap-2 py-2">
-                <span className={p.kind === "REFUND" ? "font-bold text-red-600" : "font-bold text-teal-700"}>
+                <span className={p.kind === "REFUND" ? "font-bold text-red-600" : "font-bold text-brand"}>
                   {p.kind === "REFUND" ? fmtMoney(p.amount) : `+${fmtMoney(p.amount)}`}
                 </span>
                 <span>{METHOD_LABELS[p.method] ?? p.method}</span>
@@ -623,7 +623,7 @@ export default function TreatmentPlans(props: Props) {
                 <input id="pay-ref" name="reference" dir="ltr" className={inputClass} />
               </div>
             </div>
-            <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+            <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 ">
               تسجيل الحركة
             </button>
           </form>

@@ -110,7 +110,7 @@ export default function PortalBookingForm(props: Props) {
         </p>
       )}
       {done && (
-        <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-200">
+        <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-teal-800 ring-1 ring-teal-100 ">
           تم استلام حجزك وهو الآن ضمن مواعيدك القادمة.
         </p>
       )}

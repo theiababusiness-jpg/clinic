@@ -56,7 +56,7 @@ function OrderCard({ order }: { order: LabOrderData }) {
         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-sm font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950 dark:text-amber-300">
           {order.priority === "URGENT" ? "عاجل" : "روتيني"}
         </span>
-        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
           {STATUS_LABELS[order.status] ?? order.status}
         </span>
       </div>
@@ -90,7 +90,7 @@ function OrderCard({ order }: { order: LabOrderData }) {
           <button
             type="submit"
             disabled={busy}
-            className="mt-2 rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+            className="mt-2 rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 "
           >
             حفظ النتيجة وإرسالها للطبيب
           </button>
@@ -104,7 +104,7 @@ function OrderCard({ order }: { order: LabOrderData }) {
               type="button"
               disabled={busy}
               onClick={() => void act(`/api/lab-orders/${order.id}/approve`)}
-              className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+              className="rounded-lg btn-primary px-4 py-2 font-bold text-white disabled:opacity-60 "
             >
               اعتماد النتيجة وإشعار المريض
             </button>

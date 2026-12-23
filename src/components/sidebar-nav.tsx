@@ -43,8 +43,8 @@ export default function SidebarNav({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "block rounded-xl px-4 py-2.5 font-bold text-white shadow"
-                  : "block rounded-xl px-4 py-2.5 text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+                  ? "block rounded-md px-3 py-2 text-sm font-semibold text-white"
+                  : "block rounded-md px-3 py-2 text-sm text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
               }
               style={active ? { background: brandColor } : undefined}
             >
@@ -57,7 +57,7 @@ export default function SidebarNav({
             href={`/clinic/${tenantSlug}`}
             target="_blank"
             rel="noreferrer"
-            className="block rounded-xl px-4 py-2.5 text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+            className="block rounded-md px-3 py-2 text-sm text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
           >
             موقع العيادة ↗
           </a>
@@ -81,8 +81,8 @@ export function MobileNav() {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "shrink-0 rounded-full bg-teal-700 px-4 py-2 text-sm font-bold text-white dark:bg-teal-500 dark:text-slate-950"
-                : "shrink-0 rounded-full bg-[var(--surface)] px-4 py-2 text-sm font-medium ring-1 ring-[var(--line)]"
+                ? "btn-primary shrink-0 rounded-md px-3 py-2 text-sm font-semibold"
+                : "shrink-0 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-medium text-[var(--muted)]"
             }
           >
             {item.label}

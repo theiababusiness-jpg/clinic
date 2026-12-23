@@ -57,7 +57,7 @@ export default function LabOrderForm({ encounterId }: { encounterId: string }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+          className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 "
         >
           {busy ? "جارٍ الإنشاء…" : "طلب مختبر"}
         </button>
@@ -68,7 +68,7 @@ export default function LabOrderForm({ encounterId }: { encounterId: string }) {
         </p>
       )}
       <p className="mt-2 text-sm text-[var(--muted)]">
-        تتبع التنفيذ من <Link href="/dashboard/lab" className="text-teal-700 hover:underline dark:text-teal-300">لوحة المختبر</Link>
+        تتبع التنفيذ من <Link href="/dashboard/lab" className="text-brand hover:underline ">لوحة المختبر</Link>
       </p>
     </form>
   );

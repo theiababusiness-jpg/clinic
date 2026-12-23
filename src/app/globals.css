@@ -74,6 +74,48 @@ html.dark .divide-slate-100 > * {
 }
 
 /*
+ * Dynamic brand tokens: every brand-colored surface derives from the
+ * single --brand variable (set per clinic / per preset). Changing the
+ * brand color re-themes the whole product with one value.
+ */
+.btn-primary {
+  background: var(--brand);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+}
+.badge-brand {
+  background: color-mix(in srgb, var(--brand) 10%, white);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, white);
+}
+html.dark .badge-brand {
+  background: color-mix(in srgb, var(--brand) 22%, transparent);
+  color: color-mix(in srgb, var(--brand) 55%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 40%, transparent);
+}
+.input-brand:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.link-brand {
+  color: var(--brand);
+}
+.link-brand:hover {
+  text-decoration: underline;
+}
+.text-brand {
+  color: var(--brand);
+}
+.bg-brand {
+  background: var(--brand);
+}
+
+/*
  * Disciplined surfaces (ui-design-system-rules-merged): flat panels with
  * 1px borders, no glass/gradients/heavy elevation on operational UI.
  * `.glass` is kept as a deprecated alias mapping to a plain panel so

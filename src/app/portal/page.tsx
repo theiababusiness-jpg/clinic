@@ -298,7 +298,7 @@ export default async function PortalPage() {
                 <li key={a.id} className="glass lift-card rounded-2xl p-5">
                   <p className="font-bold">{a.service_name_ar}</p>
                   <p className="mt-1 text-[var(--muted)]">{formatRiyadh(a.starts_text)}</p>
-                  <span className="mt-3 inline-block rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                  <span className="mt-3 inline-block rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
                     {STATUS_LABELS_AR[a.status as keyof typeof STATUS_LABELS_AR] ?? a.status}
                   </span>
                 </li>
@@ -365,7 +365,7 @@ export default async function PortalPage() {
                 <li key={w.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                   <span className="font-medium">{w.service_name ?? "موعد"}</span>
                   {w.proposed_text && <span>{formatRiyadh(w.proposed_text)}</span>}
-                  <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                  <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
                     {w.status === "OFFERED"
                       ? "معروض عليك"
                       : w.status === "BOOKED"

@@ -6,6 +6,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { queryGlobal, withTenant } from "@/lib/db";
 import { can } from "@/modules/access/permissions";
 import BreakGlassPanel, { type EngineerOption, type GrantItem } from "./break-glass-panel";
+import BrandPicker from "./brand-picker";
 import DataPanel from "./data-panel";
 import ClinicSettingsForms, { type OptionItem, type ServiceItem } from "./settings-forms";
 
@@ -85,14 +86,15 @@ export default async function ClinicSettingsPage() {
     );
 
     const tenantRes = await client.query<{
-      retention_years: number | null; non_medical_days: number | null;
-    }>(`SELECT "retentionYears" AS retention_years, "nonMedicalRetentionDays" AS non_medical_days FROM "tenants" WHERE "id" = $1`, [tenantId]);
+      retention_years: number | null; non_medical_days: number | null; brand_color: string;
+    }>(`SELECT "retentionYears" AS retention_years, "nonMedicalRetentionDays" AS non_medical_days, "brand_color" FROM "tenants" WHERE "id" = $1`, [tenantId]);
     const medCountRes = await client.query<{ c: number }>(
       `SELECT count(*)::int AS c FROM "clinical_records"`,
     );
     return {
       retentionYears: tenantRes.rows[0]?.retention_years ?? null,
       nonMedicalDays: tenantRes.rows[0]?.non_medical_days ?? null,
+      brandColor: tenantRes.rows[0]?.brand_color ?? "#0f766e",
       medicalRecords: medCountRes.rows[0]?.c ?? 0,
       grants: grantsRes.rows.map(
         (g): GrantItem => ({
@@ -162,6 +164,9 @@ export default async function ClinicSettingsPage() {
         />
       </div>
       <div className="mt-6">
+        <BrandPicker initialColor={data.brandColor} canManage={canGrant} />
+      </div>
+      <div className="mt-6">
         <BreakGlassPanel grants={data.grants} engineers={engineers} canGrant={canGrant} />
       </div>
       <div className="mt-6">
@@ -174,7 +179,7 @@ export default async function ClinicSettingsPage() {
         />
       </div>
       <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-        للبحث عن مريض: <Link href="/dashboard/patients" className="text-teal-700 hover:underline dark:text-teal-300">صفحة المرضى</Link>
+        للبحث عن مريض: <Link href="/dashboard/patients" className="text-brand hover:underline ">صفحة المرضى</Link>
       </p>
     </main>
     </DashboardShell>

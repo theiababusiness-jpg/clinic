@@ -71,7 +71,7 @@ export default function TasksBoard({ tasks, users, patients, branches, canCreate
   }
 
   const selectClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600";
+    "w-full rounded-lg border border-slate-300 px-3 py-2 input-brand";
   const labelClass = "mb-1 block font-medium text-slate-800";
 
   return (
@@ -103,7 +103,7 @@ export default function TasksBoard({ tasks, users, patients, branches, canCreate
                     </button>
                   )}
                   {t.status !== "DONE" && t.status !== "CANCELLED" && (
-                    <button type="button" disabled={busy} onClick={() => void patch(t.id, "DONE")} className="rounded-md bg-teal-700 px-2 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
+                    <button type="button" disabled={busy} onClick={() => void patch(t.id, "DONE")} className="rounded-md btn-primary px-2 py-1 text-sm font-medium text-white disabled:opacity-60">
                       إنجاز
                     </button>
                   )}
@@ -153,7 +153,7 @@ export default function TasksBoard({ tasks, users, patients, branches, canCreate
               <input id="task-due" name="dueDate" type="date" className={selectClass} />
             </div>
           </div>
-          <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-6 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-6 py-2.5 font-bold text-white disabled:opacity-60">
             إضافة المهمة
           </button>
         </form>

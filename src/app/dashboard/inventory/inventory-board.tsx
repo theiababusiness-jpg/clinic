@@ -164,7 +164,7 @@ export default function InventoryBoard({ items, movements, branches, canManage }
                 <input id="inv-reorder" name="reorderLevel" type="number" min={0} defaultValue={0} className={inputClass} />
               </div>
             </div>
-            <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+            <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 ">
               إضافة الصنف
             </button>
           </form>
@@ -201,7 +201,7 @@ export default function InventoryBoard({ items, movements, branches, canManage }
                 <input id="mov-reason" name="reason" className={inputClass} placeholder="مثال: استهلاك عيادة — فاتورة شراء رقم…" />
               </div>
             </div>
-            <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+            <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 ">
               تسجيل الحركة
             </button>
           </form>
@@ -217,7 +217,7 @@ export default function InventoryBoard({ items, movements, branches, canManage }
             {movements.map((m, i) => (
               <li key={i} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                 <span className="font-medium text-[var(--ink)]">{m.label}</span>
-                <span className={m.delta >= 0 ? "font-bold text-teal-700" : "font-bold text-red-600"} dir="ltr">
+                <span className={m.delta >= 0 ? "font-bold text-brand" : "font-bold text-red-600"} dir="ltr">
                   {m.delta >= 0 ? `+${m.delta}` : m.delta}
                 </span>
                 <span className="text-[var(--muted)]">{m.kind}</span>

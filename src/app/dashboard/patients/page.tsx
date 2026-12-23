@@ -61,7 +61,7 @@ export default async function PatientsPage({
           <p className="mt-4 rounded-2xl bg-white p-6 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300">
             دورك الحالي لا يملك صلاحية بحث المرضى.
           </p>
-          <Link href="/dashboard" className="mt-4 inline-block font-medium text-teal-800 hover:underline dark:text-teal-300">
+          <Link href="/dashboard" className="mt-4 inline-block font-medium text-teal-800 hover:underline ">
             العودة إلى اللوحة
           </Link>
         </main>

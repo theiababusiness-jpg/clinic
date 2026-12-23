@@ -44,7 +44,7 @@ export default async function ReportsPage({
           <p className="mt-4 rounded-2xl bg-white p-6 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800">
             تقارير المالك والإدارة متاحة لحسابات المالك ومدير العيادة فقط.
           </p>
-          <Link href="/dashboard" className="mt-4 inline-block font-medium text-teal-800 hover:underline dark:text-teal-300">
+          <Link href="/dashboard" className="mt-4 inline-block font-medium text-teal-800 hover:underline ">
             العودة إلى اللوحة
           </Link>
         </main>
@@ -158,7 +158,7 @@ export default async function ReportsPage({
                 aria-current={days === d ? "page" : undefined}
                 className={
                   days === d
-                    ? "rounded-full bg-teal-700 px-4 py-2 font-bold text-white dark:bg-teal-500 dark:text-slate-950"
+                    ? "rounded-full btn-primary px-4 py-2 font-bold text-white "
                     : "rounded-full bg-white px-4 py-2 font-medium ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:ring-slate-700"
                 }
               >

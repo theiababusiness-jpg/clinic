@@ -129,7 +129,7 @@ export default function DataPanel(props: Props) {
                   className="block text-sm"
                 />
               </label>
-              <button type="submit" disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+              <button type="submit" disabled={busy} className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 ">
                 معاينة
               </button>
             </div>
@@ -151,7 +151,7 @@ export default function DataPanel(props: Props) {
                   type="button"
                   disabled={busy || preview.valid === 0}
                   onClick={() => void doCommit()}
-                  className="mt-3 rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+                  className="mt-3 rounded-lg btn-primary px-4 py-2 font-bold text-white disabled:opacity-60 "
                 >
                   تنفيذ الاستيراد
                 </button>
@@ -221,7 +221,7 @@ export default function DataPanel(props: Props) {
                 <textarea name="body" required rows={3} className={`${inputClass} w-full`} placeholder="نص عام بلا تفاصيل طبية…" />
               </label>
             </div>
-            <button type="submit" disabled={busy} className="mt-3 rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+            <button type="submit" disabled={busy} className="mt-3 rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 ">
               حفظ كنسخة نشطة جديدة
             </button>
           </form>
@@ -234,7 +234,7 @@ export default function DataPanel(props: Props) {
             <div className="mt-3 flex flex-wrap gap-2">
               <a
                 href="/api/data/export/full"
-                className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 dark:bg-teal-600"
+                className="rounded-lg btn-primary px-4 py-2 font-bold text-white "
               >
                 تصدير شامل كامل (JSON)
               </a>
@@ -280,7 +280,7 @@ export default function DataPanel(props: Props) {
                 />
               </label>
             </div>
-            <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+            <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 ">
               حفظ سياسة الاحتفاظ
             </button>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--line)] pt-4">

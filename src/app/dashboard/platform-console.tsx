@@ -115,10 +115,10 @@ export default function PlatformConsole({
   }
 
   const inputClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600 dark:border-slate-600 dark:bg-slate-900";
+    "w-full rounded-lg border border-slate-300 px-3 py-2 input-brand dark:border-slate-600 dark:bg-slate-900";
   const labelClass = "mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300";
   const btnClass =
-    "rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600";
+    "rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 ";
 
   async function updateSubscription(
     tenantId: string,

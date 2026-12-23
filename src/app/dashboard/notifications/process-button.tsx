@@ -31,7 +31,7 @@ export default function ProcessButton() {
         type="button"
         disabled={busy}
         onClick={() => void onClick()}
-        className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+        className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60"
       >
         {busy ? "جارٍ التشغيل…" : "تشغيل الإشعارات المعلقة"}
       </button>

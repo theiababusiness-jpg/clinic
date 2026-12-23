@@ -54,7 +54,7 @@ export default function DocumentUpload({ patientId }: { patientId: string }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+          className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 "
         >
           {busy ? "جارٍ الرفع…" : "رفع"}
         </button>

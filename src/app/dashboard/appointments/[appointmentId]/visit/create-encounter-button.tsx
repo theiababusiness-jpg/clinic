@@ -28,7 +28,7 @@ export default function CreateEncounterButton({ appointmentId }: { appointmentId
         type="button"
         disabled={busy}
         onClick={() => void onClick()}
-        className="rounded-lg bg-teal-700 px-6 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+        className="rounded-lg btn-primary px-6 py-2.5 font-bold text-white disabled:opacity-60"
       >
         {busy ? "جارٍ الفتح…" : "فتح الزيارة وبدء السجل السريري"}
       </button>

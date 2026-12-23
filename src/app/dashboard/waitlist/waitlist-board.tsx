@@ -89,7 +89,7 @@ function EntryCard({
     <article className="rounded-2xl bg-[var(--surface)] p-5 ring-1 ring-[var(--line)]">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-bold text-[var(--ink)]">{entry.patientLabel}</span>
-        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+        <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
           {STATUS_LABELS[entry.status] ?? entry.status}
         </span>
         <span className="text-sm text-[var(--muted)]">{entry.preferredLabel}</span>
@@ -131,7 +131,7 @@ function EntryCard({
             type="button"
             disabled={busy || !doctorId || !serviceId}
             onClick={() => void act(`/api/waitlist/${entry.id}/offer`, { doctorId, serviceId, date, startTime: time })}
-            className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+            className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60 "
           >
             عرض هذا الموعد
           </button>
@@ -144,7 +144,7 @@ function EntryCard({
             type="button"
             disabled={busy}
             onClick={() => void act(`/api/waitlist/${entry.id}/accept`)}
-            className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+            className="rounded-lg btn-primary px-4 py-2 font-bold text-white disabled:opacity-60 "
           >
             تأكيد قبول المريض وحجز الموعد
           </button>
@@ -288,7 +288,7 @@ export default function WaitlistBoard(props: Props) {
               </div>
             </div>
           </div>
-          <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+          <button type="submit" disabled={busy} className="mt-4 rounded-lg btn-primary px-5 py-2 font-bold text-white disabled:opacity-60 ">
             إضافة للقائمة
           </button>
         </form>
@@ -329,7 +329,7 @@ export default function WaitlistBoard(props: Props) {
                 <span className="text-sm text-[var(--muted)]">{n.dateLabel}</span>
                 <span className="text-sm text-[var(--muted)]">السبب: {n.reasonLabel}</span>
                 {n.taskStatusLabel ? (
-                  <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                  <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
                     متابعة: {n.taskStatusLabel}
                   </span>
                 ) : props.canManage ? (
@@ -337,7 +337,7 @@ export default function WaitlistBoard(props: Props) {
                     type="button"
                     disabled={busy}
                     onClick={() => void followUp(n.id)}
-                    className="ms-auto rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600"
+                    className="ms-auto rounded-lg btn-primary px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60 "
                   >
                     إنشاء مهمة متابعة
                   </button>

@@ -192,7 +192,7 @@ export default async function VisitPage({
                 {labOrders.map((o, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-3 py-2">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{o.test_name_ar}</span>
-                    <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                    <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 ">
                       {o.status}
                     </span>
                   </li>

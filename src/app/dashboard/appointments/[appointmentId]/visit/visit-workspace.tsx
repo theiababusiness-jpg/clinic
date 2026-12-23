@@ -147,7 +147,7 @@ export default function VisitWorkspace({
   }
 
   const selectClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600";
+    "w-full rounded-lg border border-slate-300 px-3 py-2 input-brand";
   const labelClass = "mb-1 block font-medium text-slate-800";
 
   return (
@@ -158,7 +158,7 @@ export default function VisitWorkspace({
             type="button"
             disabled={busy}
             onClick={() => void completeVisit()}
-            className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+            className="rounded-lg btn-primary px-4 py-2 font-medium text-white disabled:opacity-60"
           >
             إنهاء الزيارة وإكمال الموعد
           </button>
@@ -211,7 +211,7 @@ export default function VisitWorkspace({
                       type="button"
                       disabled={busy}
                       onClick={() => void signRecord(rec.id)}
-                      className="rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+                      className="rounded-md btn-primary px-3 py-1 text-sm font-medium text-white disabled:opacity-60"
                     >
                       اعتماد وتوقيع
                     </button>
@@ -333,7 +333,7 @@ export default function VisitWorkspace({
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-teal-700 px-6 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="rounded-lg btn-primary px-6 py-2.5 font-bold text-white disabled:opacity-60"
           >
             {busy ? "جارٍ الحفظ…" : correctingId ? "حفظ كإصدار جديد" : "حفظ السجل"}
           </button>

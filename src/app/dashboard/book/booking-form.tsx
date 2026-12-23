@@ -89,7 +89,7 @@ export default function BookingForm({
   }
 
   const selectClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600";
+    "w-full rounded-lg border border-slate-300 px-3 py-2 input-brand";
   const labelClass = "mb-1 block font-medium text-slate-800";
 
   return (
@@ -216,7 +216,7 @@ export default function BookingForm({
       <button
         type="submit"
         disabled={loading || !branchId || !doctorId || !serviceId}
-        className="rounded-lg bg-teal-700 px-6 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+        className="rounded-lg btn-primary px-6 py-2.5 font-bold text-white disabled:opacity-60"
       >
         {loading ? "جارٍ الحجز…" : "إنشاء الحجز"}
       </button>

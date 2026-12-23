@@ -213,10 +213,10 @@ export default async function DashboardPage() {
           </div>
           <Link
             href="/dashboard/book"
-            className="rounded-md px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-            style={{ background: "var(--brand)" }}
+            className="btn-primary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold"
           >
-            + حجز جديد
+            <span aria-hidden="true" className="text-lg leading-none">+</span>
+            حجز جديد
           </Link>
         </div>
 

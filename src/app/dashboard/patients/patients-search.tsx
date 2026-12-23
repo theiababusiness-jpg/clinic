@@ -43,11 +43,11 @@ export default function PatientsSearch({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ابحث بالاسم أو الجوال…"
-          className="min-w-[220px] flex-1 rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-teal-600"
+          className="min-w-[220px] flex-1 rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-[var(--ink)] placeholder:text-[var(--muted)] input-brand"
         />
         <button
           type="submit"
-          className="rounded-full bg-teal-700 px-6 py-2.5 font-bold text-white hover:bg-teal-800 dark:bg-teal-600"
+          className="rounded-full btn-primary px-6 py-2.5 font-bold text-white "
         >
           بحث
         </button>
@@ -72,7 +72,7 @@ export default function PatientsSearch({
                   </span>
                 )}
                 <span dir="ltr" className="text-[var(--muted)]">{p.phone}</span>
-                <span className="ms-auto text-sm text-teal-700 hover:underline dark:text-teal-300">
+                <span className="ms-auto text-sm text-brand hover:underline ">
                   فتح الملف
                 </span>
               </Link>
