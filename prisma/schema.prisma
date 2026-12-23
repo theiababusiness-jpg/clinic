@@ -96,6 +96,12 @@ model Tenant {
   nameEn    String   @map("name_en")
   currency  String   @default("SAR")
   timezone  String   @default("Asia/Riyadh")
+  // Per-clinic public branding (validated for contrast at admin level).
+  brandColor String  @default("#0f766e") @map("brand_color")
+  taglineAr  String?
+  taglineEn  String?
+  aboutAr    String?
+  aboutEn    String?
   // Legal medical-record retention (years). Set from the Saudi regulatory
   // reference before production; never hard-delete medical records.
   retentionYears Int?

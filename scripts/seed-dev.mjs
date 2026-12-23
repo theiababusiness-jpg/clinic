@@ -64,9 +64,13 @@ const tomorrow = plusDays(today, 1);
 
 // Tenant + subscription + branch
 await db.query(
-  `INSERT INTO "tenants" ("id","slug","name_ar","name_en","updatedAt")
-   VALUES ('tenant-demo','noor-dental','عيادة النور لطب الأسنان','Noor Dental Clinic', now())
-   ON CONFLICT DO NOTHING`,
+  `INSERT INTO "tenants" ("id","slug","name_ar","name_en","updatedAt","brand_color","taglineAr","taglineEn","aboutAr","aboutEn")
+   VALUES ('tenant-demo','noor-dental','عيادة النور لطب الأسنان','Noor Dental Clinic', now(), '#0f766e',
+     'ابتسامة صحية تبدأ بموعد واضح ومتابعة حتى اكتمال العلاج',
+     'A healthy smile starts with a clear appointment and follow-up',
+     'نؤمن أن العلاج الجيد يبدأ بتنظيم جيد: مواعيد واضحة، وملف طبي يرافقك، وتذكيرات تحترم خصوصيتك، وخطة علاج تعرف تكلفتها وخطواتها قبل أن تبدأ.',
+     'Great care starts with great organization: clear appointments, a record that follows you, privacy-respecting reminders, and a plan you understand before it starts.')
+   ON CONFLICT ("id") DO UPDATE SET "brand_color" = EXCLUDED."brand_color", "taglineAr" = EXCLUDED."taglineAr", "taglineEn" = EXCLUDED."taglineEn", "aboutAr" = EXCLUDED."aboutAr", "aboutEn" = EXCLUDED."aboutEn"`,
 );
 await db.query(
   `INSERT INTO "subscriptions" ("id","tenantId","status","planCode","updatedAt")

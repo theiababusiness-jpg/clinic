@@ -9,6 +9,17 @@ import {
   type AppointmentStatus,
 } from "@/modules/appointments/state-machine";
 
+const STATUS_STYLES: Record<AppointmentStatus, string> = {
+  BOOKED: "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700",
+  CONFIRMED: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900",
+  ARRIVED: "bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:ring-cyan-900",
+  WAITING: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-900",
+  IN_CONSULTATION: "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:ring-violet-900",
+  COMPLETED: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900",
+  CANCELLED: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900",
+  NO_SHOW: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:ring-rose-900",
+};
+
 const REASON_LABELS: Record<string, string> = {
   patient_request: "بطلب المريض",
   doctor_unavailable: "الطبيب غير متاح",
@@ -71,7 +82,9 @@ export default function TransitionControl({
 
   return (
     <div className="ms-auto">
-      <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100">
+      <span
+        className={`inline-block rounded-full px-3 py-1 text-sm font-medium ring-1 ${STATUS_STYLES[currentStatus]}`}
+      >
         {STATUS_LABELS_AR[currentStatus]}
       </span>
       {nextStatuses.length > 0 && (
@@ -82,7 +95,7 @@ export default function TransitionControl({
               type="button"
               disabled={busy}
               onClick={() => onPick(s)}
-              className="rounded-md bg-white px-2 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60"
+              className="rounded-md bg-white px-2 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60 dark:bg-slate-800 dark:text-teal-200 dark:ring-teal-800 dark:hover:bg-slate-700"
             >
               {STATUS_LABELS_AR[s]}
             </button>
