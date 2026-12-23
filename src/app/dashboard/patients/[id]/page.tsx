@@ -8,6 +8,10 @@ import { can } from "@/modules/access/permissions";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import ConsentControl from "./consent-control";
 import DocumentUpload from "./document-upload";
+import TreatmentPlans, {
+  type PaymentData,
+  type PlanData,
+} from "./treatment-plans";
 
 export const instant = false;
 
@@ -91,6 +95,8 @@ export default async function PatientPage({
   const canUpload = ["OWNER", "CLINIC_ADMIN", "RECEPTION", "DOCTOR"].includes(
     session.role,
   );
+  const canWritePlans = can(actor, "clinical:write", { tenantId });
+  const canRecordPayment = ["OWNER", "CLINIC_ADMIN", "RECEPTION"].includes(session.role);
   const canConsentManage = can(actor, "consent:manage", { tenantId, patientId: id });
 
   const data = await withTenant(tenantId, async (client) => {
@@ -130,6 +136,99 @@ export default async function PatientPage({
       [id],
     );
 
+    const plansRes = await client.query<{
+      id: string; title_ar: string; status: string; total_amount: string;
+      currency: string; invoice_number: string | null; invoice_status: string | null;
+    }>(
+      `SELECT tp."id", tp."titleAr" AS title_ar, tp."status",
+              tp."totalAmount"::text AS total_amount, tp."currency",
+              inv."number" AS invoice_number, inv."status" AS invoice_status
+       FROM "treatment_plans" tp
+       LEFT JOIN "invoices" inv ON inv."planId" = tp."id"
+       WHERE tp."patientId" = $1 ORDER BY tp."createdAt" DESC`,
+      [id],
+    );
+    const itemsRes = await client.query<{
+      plan_id: string; description_ar: string; quantity: number;
+      unit_price: string; line_total: string;
+    }>(
+      `SELECT i."planId" AS plan_id, i."descriptionAr" AS description_ar, i."quantity",
+              i."unitPrice"::text AS unit_price, i."lineTotal"::text AS line_total
+       FROM "treatment_plan_items" i
+       JOIN "treatment_plans" tp ON tp."id" = i."planId"
+       WHERE tp."patientId" = $1 ORDER BY i."id" ASC`,
+      [id],
+    );
+    const approvalsRes = await client.query<{
+      plan_id: string; action: string; actor_role: string; actor_name: string;
+      method: string; guardian_name: string | null; created_text: string;
+    }>(
+      `SELECT a."planId" AS plan_id, a."action", a."actorRole" AS actor_role,
+              a."actorName" AS actor_name, a."method", a."guardianName" AS guardian_name,
+              a."createdAt"::text AS created_text
+       FROM "plan_approvals" a
+       JOIN "treatment_plans" tp ON tp."id" = a."planId"
+       WHERE tp."patientId" = $1 ORDER BY a."createdAt" ASC`,
+      [id],
+    );
+    const paymentsRes = await client.query<{
+      id: string; kind: string; method: string; amount: string;
+      reference: string | null; received_text: string;
+    }>(
+      `SELECT "id", "kind", "method", "amount"::text AS amount, "reference",
+              "receivedAt"::text AS received_text
+       FROM "payments" WHERE "patientId" = $1 ORDER BY "receivedAt" DESC LIMIT 50`,
+      [id],
+    );
+    const balanceRes = await client.query<{ total: string }>(
+      `SELECT COALESCE(SUM("amount"),0)::text AS total FROM "payments" WHERE "patientId" = $1`,
+      [id],
+    );
+    const servicesRes = await client.query<{ id: string; label: string; price: string }>(
+      `SELECT "id", "name_ar" || ' (' || "durationMinutes" || ' دقيقة)' AS label,
+              "price"::text AS price
+       FROM "services" WHERE "isActive" ORDER BY "price" ASC`,
+    );
+    const branchOptsRes = await client.query<{ id: string; label: string }>(
+      `SELECT "id", "name_ar" AS label FROM "branches" ORDER BY "name_ar" ASC`,
+    );
+
+    const plans: PlanData[] = plansRes.rows.map((p) => ({
+      id: p.id,
+      titleAr: p.title_ar,
+      status: p.status,
+      totalAmount: p.total_amount,
+      currency: p.currency,
+      invoiceNumber: p.invoice_number,
+      invoiceStatus: p.invoice_status,
+      items: itemsRes.rows
+        .filter((i) => i.plan_id === p.id)
+        .map((i) => ({
+          descriptionAr: i.description_ar,
+          quantity: i.quantity,
+          unitPrice: i.unit_price,
+          lineTotal: i.line_total,
+        })),
+      approvals: approvalsRes.rows
+        .filter((a) => a.plan_id === p.id)
+        .map((a) => ({
+          action: a.action,
+          actorRole: a.actor_role,
+          actorName: a.actor_name,
+          method: a.method,
+          guardianName: a.guardian_name,
+          createdLabel: formatRiyadh(a.created_text),
+        })),
+    }));
+    const payments: PaymentData[] = paymentsRes.rows.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      method: p.method,
+      amount: p.amount,
+      reference: p.reference,
+      receivedLabel: formatRiyadh(p.received_text),
+    }));
+
     const docsRes = await client.query<DocRow>(
       `SELECT "id", "kind", "createdAt"::text AS created_text
        FROM "clinical_documents" WHERE "patientId" = $1 ORDER BY "createdAt" DESC LIMIT 30`,
@@ -161,6 +260,11 @@ export default async function PatientPage({
       })),
       appointments: apptRes.rows,
       documents: docsRes.rows,
+      plans,
+      payments,
+      balance: balanceRes.rows[0]?.total ?? "0",
+      services: servicesRes.rows,
+      branchOptions: branchOptsRes.rows,
       timeline,
     };
   });
@@ -239,6 +343,25 @@ export default async function PatientPage({
           )}
           {canUpload && <DocumentUpload patientId={id} />}
         </div>
+      </section>
+
+      <section aria-label="خطط العلاج والمدفوعات" className="mt-6">
+        <h2 className="mb-4 text-xl font-bold text-slate-900 dark:text-slate-100">
+          خطط العلاج والمدفوعات
+        </h2>
+        <TreatmentPlans
+          mode="staff"
+          patientId={id}
+          patientName={data.patient.full_name}
+          isMinor={data.patient.is_minor}
+          services={data.services}
+          branches={data.branchOptions}
+          plans={data.plans}
+          payments={data.payments}
+          balance={data.balance}
+          canWrite={canWritePlans}
+          canRecordPayment={canRecordPayment}
+        />
       </section>
 
       <section aria-label="الخط الزمني السريري" className="mt-6 rounded-2xl bg-white ring-1 ring-slate-200">

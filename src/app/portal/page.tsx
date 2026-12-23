@@ -6,6 +6,10 @@ import { withTenant } from "@/lib/db";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import LogoutButton from "@/app/dashboard/logout-button";
 import ConsentControl from "@/app/dashboard/patients/[id]/consent-control";
+import TreatmentPlans, {
+  type PaymentData,
+  type PlanData,
+} from "@/app/dashboard/patients/[id]/treatment-plans";
 
 export const instant = false;
 
@@ -52,8 +56,9 @@ export default async function PortalPage() {
       `SELECT "name_ar", "brand_color", "slug" FROM "tenants" WHERE "id" = $1`,
       [tenantId],
     );
-    const patRes = await client.query<{ full_name: string }>(
-      `SELECT "fullName" AS full_name FROM "patients" WHERE "id" = $1`,
+    const patRes = await client.query<{ full_name: string; is_minor: boolean }>(
+      `SELECT "fullName" AS full_name, "isMinor" AS is_minor
+       FROM "patients" WHERE "id" = $1`,
       [patientId],
     );
     const apptRes = await client.query<{
@@ -87,9 +92,98 @@ export default async function PortalPage() {
       if (!effective.has(row.type)) effective.set(row.type, row.status);
     }
 
+    const plansRes = await client.query<{
+      id: string; title_ar: string; status: string; total_amount: string;
+      currency: string; invoice_number: string | null; invoice_status: string | null;
+    }>(
+      `SELECT tp."id", tp."titleAr" AS title_ar, tp."status",
+              tp."totalAmount"::text AS total_amount, tp."currency",
+              inv."number" AS invoice_number, inv."status" AS invoice_status
+       FROM "treatment_plans" tp
+       LEFT JOIN "invoices" inv ON inv."planId" = tp."id"
+       WHERE tp."patientId" = $1 ORDER BY tp."createdAt" DESC`,
+      [patientId],
+    );
+    const itemsRes = await client.query<{
+      plan_id: string; description_ar: string; quantity: number;
+      unit_price: string; line_total: string;
+    }>(
+      `SELECT i."planId" AS plan_id, i."descriptionAr" AS description_ar, i."quantity",
+              i."unitPrice"::text AS unit_price, i."lineTotal"::text AS line_total
+       FROM "treatment_plan_items" i
+       JOIN "treatment_plans" tp ON tp."id" = i."planId"
+       WHERE tp."patientId" = $1 ORDER BY i."id" ASC`,
+      [patientId],
+    );
+    const approvalsRes = await client.query<{
+      plan_id: string; action: string; actor_role: string; actor_name: string;
+      method: string; guardian_name: string | null; created_text: string;
+    }>(
+      `SELECT a."planId" AS plan_id, a."action", a."actorRole" AS actor_role,
+              a."actorName" AS actor_name, a."method", a."guardianName" AS guardian_name,
+              a."createdAt"::text AS created_text
+       FROM "plan_approvals" a
+       JOIN "treatment_plans" tp ON tp."id" = a."planId"
+       WHERE tp."patientId" = $1 ORDER BY a."createdAt" ASC`,
+      [patientId],
+    );
+    const paymentsRes = await client.query<{
+      id: string; kind: string; method: string; amount: string;
+      reference: string | null; received_text: string;
+    }>(
+      `SELECT "id", "kind", "method", "amount"::text AS amount, "reference",
+              "receivedAt"::text AS received_text
+       FROM "payments" WHERE "patientId" = $1 ORDER BY "receivedAt" DESC LIMIT 50`,
+      [patientId],
+    );
+    const balanceRes = await client.query<{ total: string }>(
+      `SELECT COALESCE(SUM("amount"),0)::text AS total FROM "payments" WHERE "patientId" = $1`,
+      [patientId],
+    );
+
+    const plans: PlanData[] = plansRes.rows.map((p) => ({
+      id: p.id,
+      titleAr: p.title_ar,
+      status: p.status,
+      totalAmount: p.total_amount,
+      currency: p.currency,
+      invoiceNumber: p.invoice_number,
+      invoiceStatus: p.invoice_status,
+      items: itemsRes.rows
+        .filter((i) => i.plan_id === p.id)
+        .map((i) => ({
+          descriptionAr: i.description_ar,
+          quantity: i.quantity,
+          unitPrice: i.unit_price,
+          lineTotal: i.line_total,
+        })),
+      approvals: approvalsRes.rows
+        .filter((a) => a.plan_id === p.id)
+        .map((a) => ({
+          action: a.action,
+          actorRole: a.actor_role,
+          actorName: a.actor_name,
+          method: a.method,
+          guardianName: a.guardian_name,
+          createdLabel: formatRiyadh(a.created_text),
+        })),
+    }));
+    const payments: PaymentData[] = paymentsRes.rows.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      method: p.method,
+      amount: p.amount,
+      reference: p.reference,
+      receivedLabel: formatRiyadh(p.received_text),
+    }));
+
     return {
       tenant: tenantRes.rows[0] ?? null,
       patientName: patRes.rows[0]?.full_name ?? session.name,
+      isMinor: patRes.rows[0]?.is_minor ?? false,
+      plans,
+      payments,
+      balance: balanceRes.rows[0]?.total ?? "0",
       appointments: apptRes.rows,
       notifications: notifRes.rows,
       documents: docsRes.rows,
@@ -202,6 +296,23 @@ export default async function PortalPage() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section aria-label="خطط علاجي" className="mt-8">
+          <h2 className="mb-4 text-xl font-bold">خطط علاجي ومدفوعاتي</h2>
+          <TreatmentPlans
+            mode="portal"
+            patientId={patientId}
+            patientName={data.patientName}
+            isMinor={data.isMinor}
+            services={[]}
+            branches={[]}
+            plans={data.plans}
+            payments={data.payments}
+            balance={data.balance}
+            canWrite={false}
+            canRecordPayment={false}
+          />
         </section>
 
         <section aria-label="موافقاتي" className="mt-8 rounded-2xl bg-[var(--surface)] p-5 ring-1 ring-[var(--line)]">

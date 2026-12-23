@@ -119,7 +119,12 @@ try {
   } catch {
     /* already stopped */
   }
-  fs.rmSync(dataDir, { recursive: true, force: true });
+  try {
+    await new Promise((r) => setTimeout(r, 500));
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  } catch (err) {
+    console.warn(`cleanup warning (temp dir left behind): ${err.message}`);
+  }
 }
 
 console.log(failures === 0 ? "RESTORE_DRILL_OK" : `RESTORE_DRILL_FAILED (${failures})`);

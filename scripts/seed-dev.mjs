@@ -186,6 +186,21 @@ for (const [id, name, phone] of patients) {
   );
 }
 
+// Minor patient (guardian flows) — linked to pat-demo-1's guardian phone pattern
+await db.query(
+  `INSERT INTO "patients" ("id","tenantId","fullName","phone","isMinor","guardianName","guardianPhone","updatedAt")
+   VALUES ('pat-demo-3','tenant-demo','نورة خالد التجريبية','0555000003', true,'خالد عمر التجريبي','0555000002', now())
+   ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "patient_branches" ("patientId","branchId") VALUES ('pat-demo-3','branch-demo') ON CONFLICT DO NOTHING`,
+);
+await db.query(
+  `INSERT INTO "consents" ("id","tenantId","patientId","type","status","source","capturedById")
+   VALUES ('consent-pat-demo-3','tenant-demo','pat-demo-3','TREATMENT_COMMS','GRANTED','clinic-guardian','user-reception')
+   ON CONFLICT DO NOTHING`,
+);
+
 // Today's appointments (Riyadh local 09:00 / 09:30 / 10:15)
 const appts = [
   ["appt-demo-1", "pat-demo-1", "svc-consult", "09:00", "09:30", "CONFIRMED", 200, 30],

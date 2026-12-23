@@ -233,6 +233,29 @@ try {
   }).then(() => null, (e) => e);
   check("append-only: DELETE of audit log rejected", !!auditDelErr, auditDelErr?.message);
 
+  // 6) Phase 2: submitted plan items frozen + payments append-only
+  await owner.query(
+    `INSERT INTO "treatment_plans" ("id","tenantId","patientId","branchId","titleAr","status","totalAmount","createdById","updatedAt")
+     VALUES ('plan-vfy','tenant-a','pat-a','branch-a','Verify Plan','PENDING_APPROVAL',200,'user-doc-a', now())`,
+  );
+  await owner.query(
+    `INSERT INTO "treatment_plan_items" ("id","tenantId","planId","descriptionAr","quantity","unitPrice","lineTotal")
+     VALUES ('item-vfy','tenant-a','plan-vfy','Consult',1,200,200)`,
+  );
+  const frozenErr = await inTenant("tenant-a", async () => {
+    await app.query(`UPDATE "treatment_plan_items" SET "unitPrice" = 1 WHERE "id"='item-vfy'`);
+  }).then(() => null, (e) => e);
+  check("plan items frozen after submit", !!frozenErr, frozenErr?.message);
+
+  await owner.query(
+    `INSERT INTO "payments" ("id","tenantId","patientId","planId","amount","kind","method","receivedById")
+     VALUES ('pay-vfy','tenant-a','pat-a','plan-vfy',100,'PAYMENT','CASH','user-doc-a')`,
+  );
+  const payDelErr = await inTenant("tenant-a", async () => {
+    await app.query(`DELETE FROM "payments" WHERE "id"='pay-vfy'`);
+  }).then(() => null, (e) => e);
+  check("payments append-only (DELETE rejected)", !!payDelErr, payDelErr?.message);
+
   const stillThere = await owner.query(
     `SELECT "body" FROM "clinical_records" WHERE "id"='rec-a'`,
   );

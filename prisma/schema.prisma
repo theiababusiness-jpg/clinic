@@ -82,6 +82,30 @@ enum ScheduleExceptionType {
   EXTRA_HOURS
 }
 
+enum TreatmentPlanStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum PlanApprovalAction {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum PaymentKind {
+  PAYMENT
+  REFUND
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PAID
+  VOID
+}
+
 enum SubscriptionStatus {
   TRIAL
   ACTIVE
@@ -129,6 +153,12 @@ model Tenant {
   notificationDeliveries NotificationDelivery[]
   auditLogs              AuditLog[]
   fieldSchemas           CustomFieldSchema[]
+  treatmentPlans         TreatmentPlan[]
+  treatmentPlanItems     TreatmentPlanItem[]
+  planApprovals          PlanApproval[]
+  payments               Payment[]
+  invoices               Invoice[]
+  invoiceItems           InvoiceItem[]
 
   @@map("tenants")
 }
@@ -236,6 +266,9 @@ model Patient {
   appointments Appointment[]
   encounters  Encounter[]
   documents   ClinicalDocument[]
+  treatmentPlans TreatmentPlan[]
+  payments    Payment[]
+  invoices    Invoice[]
 
   @@index([tenantId, phone])
   @@map("patients")
@@ -428,6 +461,7 @@ model Encounter {
 
   records   ClinicalRecord[]
   documents ClinicalDocument[]
+  treatmentPlans TreatmentPlan[]
 
   @@index([tenantId, patientId])
   @@map("encounters")
@@ -553,4 +587,135 @@ model CustomFieldSchema {
 
   @@unique([tenantId, specialtyId, entityType, version])
   @@map("custom_field_schemas")
+}
+
+model TreatmentPlan {
+  id          String              @id @default(cuid())
+  tenantId    String
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  encounterId String?
+  encounter   Encounter?          @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  branchId    String
+  titleAr     String
+  titleEn     String?
+  status      TreatmentPlanStatus @default(DRAFT)
+  currency    String              @default("SAR")
+  totalAmount Decimal             @db.Decimal(12, 2)
+  createdById String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  items     TreatmentPlanItem[]
+  approvals PlanApproval[]
+  payments  Payment[]
+  invoices  Invoice[]
+
+  @@index([tenantId, patientId, status])
+  @@map("treatment_plans")
+}
+
+model TreatmentPlanItem {
+  id              String        @id @default(cuid())
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planId          String
+  plan            TreatmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  serviceId       String?
+  descriptionAr   String
+  descriptionEn   String?
+  quantity        Int
+  unitPrice       Decimal       @db.Decimal(12, 2)
+  lineTotal       Decimal       @db.Decimal(12, 2)
+  durationMinutes Int?
+
+  @@index([tenantId, planId])
+  @@map("treatment_plan_items")
+}
+
+model PlanApproval {
+  id           String             @id @default(cuid())
+  tenantId     String
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planId       String
+  plan         TreatmentPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  action       PlanApprovalAction
+  // PATIENT | GUARDIAN | STAFF
+  actorRole    String
+  actorName    String
+  // PORTAL | IN_CLINIC
+  method       String
+  guardianName String?
+  guardianPhone String?
+  notes        String?
+  createdAt    DateTime           @default(now())
+
+  @@index([tenantId, planId, createdAt])
+  @@map("plan_approvals")
+}
+
+model Payment {
+  id          String      @id @default(cuid())
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  planId      String?
+  plan        TreatmentPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  invoiceId   String?
+  invoice     Invoice?    @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  branchId    String?
+  // Signed: PAYMENT > 0, REFUND < 0 (enforced by DB check + API validation).
+  amount      Decimal     @db.Decimal(12, 2)
+  kind        PaymentKind
+  // CASH | CARD | TRANSFER | OTHER (no card data is ever stored)
+  method      String
+  reference   String?
+  notes       String?
+  receivedById String
+  receivedAt  DateTime    @default(now())
+  createdAt   DateTime    @default(now())
+
+  @@index([tenantId, patientId, receivedAt])
+  @@map("payments")
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  planId      String?
+  plan        TreatmentPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  number      String
+  status      InvoiceStatus @default(ISSUED)
+  totalAmount Decimal       @db.Decimal(12, 2)
+  currency    String        @default("SAR")
+  createdById String
+  createdAt   DateTime      @default(now())
+
+  items    InvoiceItem[]
+  payments Payment[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, patientId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id            String  @id @default(cuid())
+  tenantId      String
+  tenant        Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoiceId     String
+  invoice       Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  descriptionAr String
+  descriptionEn String?
+  quantity      Int
+  unitPrice     Decimal @db.Decimal(12, 2)
+  lineTotal     Decimal @db.Decimal(12, 2)
+
+  @@index([tenantId, invoiceId])
+  @@map("invoice_items")
 }
