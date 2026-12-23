@@ -295,6 +295,8 @@ model Patient {
   encounters  Encounter[]
   documents   ClinicalDocument[]
   treatmentPlans TreatmentPlan[]
+  waitlistEntries WaitlistEntry[]
+  labOrders     LabOrder[]
   payments    Payment[]
   invoices    Invoice[]
 
@@ -631,8 +633,6 @@ model TreatmentPlan {
   tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   patientId   String
   patient     Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  waitlistEntries WaitlistEntry[]
-  labOrders     LabOrder[]
   encounterId String?
   encounter   Encounter?          @relation(fields: [encounterId], references: [id], onDelete: SetNull)
   branchId    String

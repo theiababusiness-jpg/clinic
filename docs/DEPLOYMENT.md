@@ -1,9 +1,12 @@
 # النشر (إنتاج)
 
-الحالة: **غير منشور بعد** (رُبط Hostinger بالمستودع بتاريخ
-2026-12-23؛ أول دفعة بعد الربط لاختبار النشر التلقائي عند Push).
+الحالة: **مُجهّز للنشر على Hostinger كـ Node Web App** (2026-12-23).
 المستودع على GitHub:
 `https://github.com/theiababusiness-jpg/clinic` (فرع `main`).
+ملاحظة: بقاء `clinic.marbrestaurant.com` على صفحة Coming soon يعني أن
+النطاق ما زال موقعًا عاديًا (PHP) لا Node Web App، أو أن النشر لم ينجح
+بعد — الاستضافة المشتركة العادية لا تشغّل Next.js الخادمي. انظر قسم
+«النشر على Hostinger» أدناه.
 
 ## متطلبات الاستضافة
 
@@ -52,6 +55,38 @@ GRANT CONNECT ON DATABASE clinic_saas TO clinic_app;
 GRANT USAGE ON SCHEMA public TO clinic_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_app;
 ```
+
+## النشر على Hostinger (Node Web App من GitHub)
+
+وفق دليل Hostinger الرسمي لنشر Node.js والبرهما (Prisma) على استضافاتهم:
+
+1. **أنشئ النطاق كـ Web App لا كموقع عادي**: Websites ← Add website ←
+   I need a new site ← **Web app**، ثم اختر `clinic.marbrestaurant.com`.
+   النطاقات الفرعية يجب أن تكون موقعًا مستقلًا لا مجلدًا فرعيًا. إن ظهر
+   clinic حاليًا كموقع PHP عادي فلا يمكن تحويله في مكانه: نزّل نسخة
+   احتياطية منه، احذفه (دون حذف خدمة البريد)، ثم أضفه من جديد كـ Web app
+   بنفس النطاق، وتحقق بعدها من سجلات MX.
+2. **اربط المستودع**: Import your Git repository ← Connect with GitHub ←
+   `theiababusiness-jpg/clinic`، الفرع `main`.
+3. **إعدادات البناء**: Framework preset = **Next.js**، Node version =
+   **22.x**، Package manager = **npm** (يُثبّت بـ `npm ci` لوجود
+   `package-lock.json`)، Build command = `npm run build`.
+   أو بعد ضبط قاعدة البيانات: `npm run build:hostinger`
+   (يولّد Prisma client ثم `prisma migrate deploy` ثم يبني).
+   العميل المولّد (`src/generated/prisma`) غير موجود في المستودع، لذا
+   أُضيف `postinstall: prisma generate` ونُقل `prisma` و`pg` إلى
+   `dependencies` بإصدار مثبّت — لا تعدل ذلك.
+4. **قاعدة البيانات (PostgreSQL)**: من لوحة التطبيق ← Database ← Connect
+   اختر **Supabase** (الخيار المدعوم لـ Postgres في معالج Hostinger) —
+   يُعبأ `DATABASE_URL` تلقائيًا. ثم عيّن يدويًا `DATABASE_URL_APP`
+   (دور `clinic_app` غير المالك) و`AUTH_SECRET` (قيمة عشوائية طويلة)
+   و`DOCUMENT_STORAGE_DIR` (مسار قابل للكتابة داخل حساب الاستضافة).
+   بعد أول Migration أنشئ دور `clinic_app` ومنحه كما في قسم «خطوات
+   النشر» أعلاه، وإلا لن تعمل سياسات RLS.
+5. **النشر التلقائي**: فعّل Auto-deployment على فرع `main` — كل Push
+   يبني وينشر من جديد في `hbuilds/current/nodejs`. تابع سجل البناء من
+   صفحة Deployments؛ إن فشل، آخر أمر قبل الخطأ يحدد السبب
+   (`npm ci` / `prisma generate` / `next build`).
 
 ## تحذيرات
 
