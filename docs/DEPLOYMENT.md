@@ -89,14 +89,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_ap
      والصقه في متغير جديد `DATABASE_URL` (لا تشاركه مع أحد).
    - أضف `CLINIC_APP_PASSWORD` (كلمة قوية تختارها وتحفظها) — سكربت
      `setup-app-role.mjs` ضمن البناء ينشئ دور `clinic_app` بها ويمنحه
-     الصلاحيات بعد كل Migration، فلا حاجة لـ SQL يدوي.
-   - ابنِ `DATABASE_URL_APP` من نفس URI الـ Session pooler بتغيير
-     المستخدم إلى `clinic_app.<project-ref>` وكلمة المرور إلى قيمة
-     `CLINIC_APP_PASSWORD` (وقاعدة البيانات `postgres`)، وأضفه متغيرًا.
-   - اختياري للعرض الأول فقط: `SEED_DEMO=1` و`SEED_PASSWORD` (قوية) —
-     سكربت `seed-prod.mjs` يبذر العيادة التجريبية مرة واحدة أثناء
-     البناء؛ بعد نجاح الدخول الأول احذف `SEED_DEMO` وأعد النشر.
-   - تحقق من أي نشر عبر `GET /api/health` (يحمل علامة الإصدار).
+     الصلاحيات بعد كل Migration، فلا حاجة لـ SQL يدوي. كما يستنتج
+     التطبيق `DATABASE_URL_APP` تلقائيًا من `DATABASE_URL` +
+     `CLINIC_APP_PASSWORD` (يبدّل المستخدم إلى `clinic_app.<ref>`)،
+     لذلك لا تحتاج لصنع `DATABASE_URL_APP` يدويًا إلا إن أردت ضبطًا صريحًا.
+   - (موصى به للعرض الأول مرة واحدة) أضف `SEED_DEMO=1` و`SEED_PASSWORD`
+     بقيمة قوية تحفظها — البناء يبذر العيادة التجريبية/الحسابات عندها.
+     بعد أول دخول ناجح احذف `SEED_DEMO` وأعد النشر ثم غيّر كلمات المرور.
+   - اضغط **Redeploy**. تحقق عبر `GET /api/health` (يجب أن يعيد
+     `{"ok":true,"release":"..."}`) ثم سجّل الدخول.
+   - أدوِر مفتاح `sb_secret` من Supabase إن كان قد ظهر في لقطة شاشة.
 5. **النشر التلقائي**: فعّل Auto-deployment على فرع `main` — كل Push
    يبني وينشر من جديد في `hbuilds/current/nodejs`. تابع سجل البناء من
    صفحة Deployments؛ إن فشل، آخر أمر قبل الخطأ يحدد السبب
