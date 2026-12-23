@@ -1,0 +1,57 @@
+name: Build deployment package
+
+# Builds the production app and uploads clinic-deploy.tar.gz as a workflow
+# artifact. Hostinger "Deploy from GitHub" (or manual upload/SSH) can then
+# consume the prebuilt package; source-only deployments must rerun
+# `npm ci && npm run build` on the server (see docs/DEPLOYMENT.md).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install (ci)
+        run: npm ci
+
+      - name: Typecheck + tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Generate Prisma client + production build
+        env:
+          DATABASE_URL: "postgresql://clinic:clinic@localhost:5432/clinic_saas?schema=public"
+        run: |
+          npx prisma generate
+          npm run build
+
+      - name: Package deployment artifact
+        run: |
+          mkdir -p deploy-package
+          cp -r .next deploy-package/ 2>/dev/null || true
+          cp -r public deploy-package/ 2>/dev/null || true
+          cp package.json package-lock.json next.config.ts tsconfig.json deploy-package/
+          cp -r prisma deploy-package/
+          cp -r scripts deploy-package/
+          cp -r docs deploy-package/
+          tar -czf clinic-deploy.tar.gz -C deploy-package .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic-deploy
+          path: clinic-deploy.tar.gz
+          retention-days: 14

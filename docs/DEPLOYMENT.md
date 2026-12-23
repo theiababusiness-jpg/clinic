@@ -1,7 +1,9 @@
 # النشر (إنتاج)
 
 الحالة: **غير منشور بعد** (رُبط Hostinger بالمستودع بتاريخ
-2026-12-23؛ أول دفعة بعد الربط لاختبار النشر التلقائي عند Push).
+2026-12-23) — رُفع GitHub Actions (`.github/workflows/deploy-package.yml`)
+الذي يبني التطبيق عند كل Push ويرفع حزمة `clinic-deploy.tar.gz`
+كـ artifact جاهز للاستخراج على الخادم.
 المستودع على GitHub:
 `https://github.com/theiababusiness-jpg/clinic` (فرع `main`).
 
