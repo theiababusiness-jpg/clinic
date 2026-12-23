@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { validateCustomFields } from "./schema";
 import {
   DENTAL_TEMPLATE,
+  GENERAL_PRACTICE_TEMPLATE,
   PHYSIOTHERAPY_TEMPLATE,
+  SPECIALTY_TEMPLATES,
 } from "@/modules/specialties/templates";
 
 describe("specialty custom fields over one core", () => {
@@ -38,6 +40,20 @@ describe("specialty custom fields over one core", () => {
       { sessionNumber: 3, rangeOfMotion: "0-90" },
     );
     expect(result.ok).toBe(true);
+  });
+
+  it("ships four specialty templates as data on the same core", () => {
+    expect(SPECIALTY_TEMPLATES.map((t) => t.code)).toEqual([
+      "DENTAL",
+      "PHYSIOTHERAPY",
+      "DERMATOLOGY",
+      "GENERAL_PRACTICE",
+    ]);
+    const gp = validateCustomFields(GENERAL_PRACTICE_TEMPLATE.encounterCustomFields, {
+      symptomDurationDays: 4,
+      fever: true,
+    });
+    expect(gp.ok).toBe(true);
   });
 
   it("rejects wrong types and invalid select options", () => {

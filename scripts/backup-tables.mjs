@@ -27,6 +27,8 @@ export const TABLES = [
   "clinical_records",
   "clinical_documents",
   "lab_orders",
+  "inventory_items",
+  "stock_movements",
   "tasks",
   "notification_templates",
   "notification_deliveries",

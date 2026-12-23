@@ -82,6 +82,12 @@ enum ScheduleExceptionType {
   EXTRA_HOURS
 }
 
+enum StockMovementKind {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
 enum LabOrderStatus {
   ORDERED
   RESULT_ENTERED
@@ -171,6 +177,8 @@ model Tenant {
   fieldSchemas           CustomFieldSchema[]
   waitlistEntries        WaitlistEntry[]
   labOrders              LabOrder[]
+  inventoryItems         InventoryItem[]
+  stockMovements         StockMovement[]
   treatmentPlans         TreatmentPlan[]
   treatmentPlanItems     TreatmentPlanItem[]
   planApprovals          PlanApproval[]
@@ -208,6 +216,8 @@ model Branch {
   schedules       DoctorSchedule[]
   exceptions      ScheduleException[]
   appointments    Appointment[]
+  inventoryItems  InventoryItem[]
+  stockMovements  StockMovement[]
 
   @@unique([tenantId, slug])
   @@index([tenantId])
@@ -810,4 +820,47 @@ model LabOrder {
   @@index([tenantId, patientId, status])
   @@index([tenantId, encounterId])
   @@map("lab_orders")
+}
+
+model InventoryItem {
+  id           String  @id @default(cuid())
+  tenantId     String
+  tenant       Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId     String?
+  branch       Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  sku          String
+  nameAr       String
+  nameEn       String?
+  unit         String  @default("pcs")
+  quantityOnHand Int   @default(0)
+  reorderLevel Int     @default(0)
+  isActive     Boolean @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  movements StockMovement[]
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, branchId])
+  @@map("inventory_items")
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  tenantId    String
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  branchId    String?
+  branch      Branch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  kind        StockMovementKind
+  // Signed delta applied to quantityOnHand (IN +, OUT -, ADJUSTMENT ±).
+  quantityDelta Int
+  reason      String?
+  reference   String?
+  recordedById String
+  createdAt   DateTime          @default(now())
+
+  @@index([tenantId, itemId, createdAt])
+  @@map("stock_movements")
 }

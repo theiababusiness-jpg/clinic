@@ -10,6 +10,8 @@ const ITEMS = [
   { href: "/dashboard/clinic", label: "إعدادات العيادة" },
   { href: "/dashboard/tasks", label: "المهام" },
   { href: "/dashboard/lab", label: "المختبر" },
+  { href: "/dashboard/reports", label: "التقارير" },
+  { href: "/dashboard/inventory", label: "المخزون" },
   { href: "/dashboard/notifications", label: "الإشعارات" },
 ];
 

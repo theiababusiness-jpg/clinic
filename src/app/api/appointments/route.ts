@@ -59,13 +59,23 @@ export async function POST(request: Request) {
     branchIds: session.branchIds,
   };
 
-  try {
-    assertCan(actor, "appointment:create", {
-      tenantId: session.tenantId,
-      branchId: body.branchId,
-    });
-  } catch {
-    return Response.json({ error: "ليست لديك صلاحية إنشاء المواعيد" }, { status: 403 });
+  const isPatientSelf =
+    session.role === "PATIENT" &&
+    !!body.patientId &&
+    body.patientId === session.patientRecordId &&
+    !body.newPatient;
+  if (session.role === "PATIENT" && !isPatientSelf) {
+    return Response.json({ error: "يمكنك الحجز لملفك الشخصي فقط" }, { status: 403 });
+  }
+  if (!isPatientSelf) {
+    try {
+      assertCan(actor, "appointment:create", {
+        tenantId: session.tenantId,
+        branchId: body.branchId,
+      });
+    } catch {
+      return Response.json({ error: "ليست لديك صلاحية إنشاء المواعيد" }, { status: 403 });
+    }
   }
 
   const tenantId = session.tenantId;
@@ -174,6 +184,16 @@ export async function POST(request: Request) {
           [patientId],
         );
         if (!pat.rows[0]) throw Object.assign(new Error("patient_not_found"), { status: 422 });
+        if (session.role === "PATIENT") {
+          const linked = await client.query(
+            `SELECT "branchId" FROM "patient_branches"
+             WHERE "patientId" = $1 AND "branchId" = $2`,
+            [patientId, body.branchId],
+          );
+          if (!linked.rows[0]) {
+            throw Object.assign(new Error("forbidden:branch_not_linked"), { status: 403 });
+          }
+        }
       }
 
       const startsAt = riyadhLocalToUtcWall(body.date, body.startTime);
@@ -230,6 +250,9 @@ export async function POST(request: Request) {
         { error: "هذا الوقت محجوز لهذا الطبيب، اختر وقتاً آخر" },
         { status: 409 },
       );
+    }
+    if (e.message.startsWith("forbidden")) {
+      return Response.json({ error: "هذا الفرع ليس ضمن فروع ملفك" }, { status: 403 });
     }
     if (e.message === "past_time") {
       return Response.json({ error: "لا يمكن الحجز في وقت مضى" }, { status: 422 });

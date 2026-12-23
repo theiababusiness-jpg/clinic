@@ -256,6 +256,20 @@ try {
   }).then(() => null, (e) => e);
   check("payments append-only (DELETE rejected)", !!payDelErr, payDelErr?.message);
 
+  // 7) Inventory movements are append-only
+  await owner.query(
+    `INSERT INTO "inventory_items" ("id","tenantId","branchId","sku","nameAr","quantityOnHand","updatedAt")
+     VALUES ('inv-vfy','tenant-a','branch-a','VFY-1','Verify Item',10, now())`,
+  );
+  await owner.query(
+    `INSERT INTO "stock_movements" ("id","tenantId","itemId","branchId","kind","quantityDelta","recordedById")
+     VALUES ('mov-vfy','tenant-a','inv-vfy','branch-a','IN',10,'user-doc-a')`,
+  );
+  const movDelErr = await inTenant("tenant-a", async () => {
+    await app.query(`DELETE FROM "stock_movements" WHERE "id"='mov-vfy'`);
+  }).then(() => null, (e) => e);
+  check("stock movements append-only (DELETE rejected)", !!movDelErr, movDelErr?.message);
+
   const stillThere = await owner.query(
     `SELECT "body" FROM "clinical_records" WHERE "id"='rec-a'`,
   );

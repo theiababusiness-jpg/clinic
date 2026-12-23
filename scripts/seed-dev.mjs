@@ -88,7 +88,9 @@ await db.query(
 await db.query(
   `INSERT INTO "specialties" ("id","tenantId","code","name_ar","name_en") VALUES
    ('spec-dental','tenant-demo','DENTAL','طب الأسنان','Dentistry'),
-   ('spec-physio','tenant-demo','PHYSIOTHERAPY','العلاج الطبيعي','Physiotherapy')
+   ('spec-physio','tenant-demo','PHYSIOTHERAPY','العلاج الطبيعي','Physiotherapy'),
+   ('spec-derm','tenant-demo','DERMATOLOGY','الأمراض الجلدية','Dermatology'),
+   ('spec-gp','tenant-demo','GENERAL_PRACTICE','الطب العام','General Practice')
    ON CONFLICT DO NOTHING`,
 );
 
@@ -98,6 +100,8 @@ const services = [
   ["svc-cleaning", "spec-dental", "CLEANING", "تنظيف وتلميع الأسنان", "Cleaning & polishing", 250, 45, false],
   ["svc-followup", "spec-dental", "FOLLOWUP", "مراجعة علاج", "Treatment review", 100, 20, false],
   ["svc-pt-session", "spec-physio", "PT_SESSION", "جلسة علاج طبيعي", "Physiotherapy session", 180, 45, true],
+  ["svc-derm-consult", "spec-derm", "DERM_CONSULT", "كشف جلدية", "Dermatology consultation", 220, 20, false],
+  ["svc-gp-visit", "spec-gp", "GP_VISIT", "زيارة طب عام", "General practice visit", 150, 15, false],
 ];
 for (const s of services) {
   await db.query(
@@ -257,6 +261,25 @@ await db.query(
    VALUES ('audit-seed','tenant-demo','user-engineer','seed.dev','tenant','tenant-demo')
    ON CONFLICT DO NOTHING`,
 );
+
+// Inventory demo stock + opening movements
+const inventorySeed = [
+  ["inv-gloves", "GLOVE-M", "قفازات فحص مقاس M", "Exam gloves M", "pcs", 120, 20, 120],
+  ["inv-masks", "MASK-3PLY", "كمامات طبية", "Medical masks", "pcs", 300, 50, 300],
+  ["inv-disinfect", "DISINFECT-1L", "مطهر أسطح 1 لتر", "Surface disinfectant 1L", "bottle", 15, 10, 15],
+];
+for (const [id, sku, nameAr, nameEn, unit, qty, reorder, moveQty] of inventorySeed) {
+  await db.query(
+    `INSERT INTO "inventory_items" ("id","tenantId","branchId","sku","nameAr","nameEn","unit","quantityOnHand","reorderLevel","updatedAt")
+     VALUES ($1,'tenant-demo','branch-demo',$2,$3,$4,$5,$6,$7, now()) ON CONFLICT DO NOTHING`,
+    [id, sku, nameAr, nameEn, unit, qty, reorder],
+  );
+  await db.query(
+    `INSERT INTO "stock_movements" ("id","tenantId","itemId","branchId","kind","quantityDelta","reason","recordedById")
+     VALUES ($1,'tenant-demo',$2,'branch-demo','IN',$3,'رصيد افتتاحي','user-owner') ON CONFLICT DO NOTHING`,
+    [`mov-seed-${id}`, id, moveQty],
+  );
+}
 
 // Seeded patient document in local storage (same key scheme as the app).
 const docDir = path.join(os.tmpdir(), "clinic-saas-documents", "tenant-demo", "pat-demo-1");

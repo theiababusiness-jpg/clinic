@@ -6,6 +6,8 @@ import { withTenant } from "@/lib/db";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import LogoutButton from "@/app/dashboard/logout-button";
 import ConsentControl from "@/app/dashboard/patients/[id]/consent-control";
+import { riyadhToday } from "@/modules/appointments/booking-window";
+import PortalBookingForm from "./booking-form";
 import WaitlistActions from "./waitlist-actions";
 import TreatmentPlans, {
   type PaymentData,
@@ -192,8 +194,26 @@ export default async function PortalPage() {
       receivedLabel: formatRiyadh(p.received_text),
     }));
 
+    const servicesRes = await client.query<{ id: string; label: string }>(
+      `SELECT "id", "name_ar" || ' (' || "durationMinutes" || ' دقيقة)' AS label
+       FROM "services" WHERE "isActive" ORDER BY "price" ASC`,
+    );
+    const doctorsRes = await client.query<{ id: string; label: string }>(
+      `SELECT d."id", COALESCE(d."displayNameAr", u."name") AS label
+       FROM "doctor_profiles" d JOIN "users" u ON u."id" = d."userId" ORDER BY label ASC`,
+    );
+    const branchesRes = await client.query<{ id: string; label: string }>(
+      `SELECT b."id", b."name_ar" AS label
+       FROM "patient_branches" pb JOIN "branches" b ON b."id" = pb."branchId"
+       WHERE pb."patientId" = $1 ORDER BY b."name_ar" ASC`,
+      [patientId],
+    );
+
     return {
       tenant: tenantRes.rows[0] ?? null,
+      services: servicesRes.rows,
+      doctors: doctorsRes.rows,
+      branches: branchesRes.rows,
       patientName: patRes.rows[0]?.full_name ?? session.name,
       isMinor: patRes.rows[0]?.is_minor ?? false,
       plans,
@@ -245,6 +265,17 @@ export default async function PortalPage() {
         <p className="mt-2 text-[var(--muted)]">
           مواعيدك وإشعاراتك ومستنداتك وموافقاتك — في مكان واحد خاص بك فقط.
         </p>
+
+        <section aria-label="حجز موعد جديد" className="mt-8">
+          <h2 className="mb-4 text-xl font-bold">احجز موعداً جديداً</h2>
+          <PortalBookingForm
+            patientId={patientId}
+            services={data.services}
+            doctors={data.doctors}
+            branches={data.branches}
+            defaultDate={riyadhToday()}
+          />
+        </section>
 
         <section aria-label="مواعيدي القادمة" className="mt-8">
           <h2 className="text-xl font-bold">مواعيدي القادمة</h2>
