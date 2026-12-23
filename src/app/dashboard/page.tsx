@@ -16,7 +16,11 @@ import {
   PHYSIOTHERAPY_TEMPLATE,
 } from "@/modules/specialties/templates";
 import LogoutButton from "./logout-button";
-import PlatformConsole, { type PlatformTenant } from "./platform-console";
+import PlatformConsole, {
+  type PlatformGrant,
+  type PlatformSubscription,
+  type PlatformTenant,
+} from "./platform-console";
 import TodayList, { type TodayAppointment } from "./today-list";
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -72,10 +76,21 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   if (session.role === "PLATFORM_ENGINEER" || !session.tenantId) {
-    const rows = await queryGlobal<{ tenants: PlatformTenant[] }>(
-      `SELECT platform_list_tenants() AS tenants`,
-    );
+    const [rows, subsRows, grantsRows] = await Promise.all([
+      queryGlobal<{ tenants: PlatformTenant[] }>(
+        `SELECT platform_list_tenants() AS tenants`,
+      ),
+      queryGlobal<{ subs: PlatformSubscription[] }>(
+        `SELECT platform_list_subscriptions() AS subs`,
+      ).catch(() => [{ subs: [] as PlatformSubscription[] }]),
+      queryGlobal<{ grants: PlatformGrant[] }>(
+        `SELECT platform_list_break_glass($1) AS grants`,
+        [session.userId],
+      ).catch(() => [{ grants: [] as PlatformGrant[] }]),
+    ]);
     const tenants = rows[0]?.tenants ?? [];
+    const subscriptions = subsRows[0]?.subs ?? [];
+    const grants = grantsRows[0]?.grants ?? [];
     return (
       <main className="mx-auto max-w-4xl px-4 py-10">
         <div className="flex items-center justify-between gap-4">
@@ -110,7 +125,7 @@ export default async function DashboardPage() {
           </ul>
         </section>
         <div className="mt-6">
-          <PlatformConsole tenants={tenants} />
+          <PlatformConsole tenants={tenants} subscriptions={subscriptions} grants={grants} />
         </div>
       </main>
     );

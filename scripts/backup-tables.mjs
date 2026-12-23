@@ -35,4 +35,5 @@ export const TABLES = [
   "notification_deliveries",
   "audit_logs",
   "custom_field_schemas",
+  "break_glass_grants",
 ];

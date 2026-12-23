@@ -68,6 +68,18 @@ export async function withTenant<T>(
   }
 }
 
+/**
+ * Tenant-scoped read for an engineer holding an active break-glass grant.
+ * The caller MUST have verified the grant (tenant + expiry) beforehand;
+ * this only sets the RLS context. Server-only.
+ */
+export async function withTenantAsEngineer<T>(
+  tenantId: string,
+  fn: (client: DbClient) => Promise<T>,
+): Promise<T> {
+  return withTenant(tenantId, fn);
+}
+
 /** Queries on global tables (users, sessions, memberships) — no tenant RLS. */
 export async function queryGlobal<T>(
   sql: string,

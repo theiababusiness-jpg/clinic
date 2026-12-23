@@ -12,9 +12,36 @@ export interface PlatformTenant {
   branches: { id: string; slug: string; nameAr: string; nameEn: string }[];
 }
 
+export interface PlatformSubscription {
+  tenantId: string;
+  slug: string;
+  nameAr: string;
+  status: string;
+  planCode: string;
+  currentPeriodEnd: string | null;
+}
+
+export interface PlatformGrant {
+  id: string;
+  tenantId: string;
+  tenantNameAr: string;
+  reason: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  active: boolean;
+}
+
 const ROLES = ["OWNER", "CLINIC_ADMIN", "RECEPTION", "DOCTOR", "LAB", "PATIENT"];
 
-export default function PlatformConsole({ tenants }: { tenants: PlatformTenant[] }) {
+export default function PlatformConsole({
+  tenants,
+  subscriptions = [],
+  grants = [],
+}: {
+  tenants: PlatformTenant[];
+  subscriptions?: PlatformSubscription[];
+  grants?: PlatformGrant[];
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,6 +119,20 @@ export default function PlatformConsole({ tenants }: { tenants: PlatformTenant[]
   const labelClass = "mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300";
   const btnClass =
     "rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600";
+
+  async function updateSubscription(
+    tenantId: string,
+    status: string,
+    planCode: string,
+    periodEnd: string,
+  ) {
+    await postJson("/api/platform/subscriptions", {
+      tenantId,
+      status,
+      planCode: planCode || undefined,
+      currentPeriodEnd: periodEnd ? new Date(periodEnd).toISOString() : null,
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -251,6 +292,78 @@ export default function PlatformConsole({ tenants }: { tenants: PlatformTenant[]
             <button type="submit" disabled={busy} className={btnClass}>إنشاء المستخدم</button>
           </div>
         </form>
+      </section>
+
+      <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <h2 className="font-bold text-slate-900 dark:text-slate-100">اشتراكات العيادات</h2>
+        {subscriptions.length === 0 ? (
+          <p className="mt-2 text-slate-500">لا اشتراكات بعد.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            {subscriptions.map((s) => (
+              <li key={s.tenantId} className="flex flex-wrap items-end gap-3 py-3">
+                <span className="min-w-[160px]">
+                  <span className="block font-bold text-slate-900 dark:text-slate-100">{s.nameAr}</span>
+                  <span dir="ltr" className="text-sm text-slate-400">{s.slug}</span>
+                </span>
+                <label className="text-sm">
+                  <span className="mb-1 block font-medium">الحالة</span>
+                  <select
+                    defaultValue={s.status}
+                    onChange={(e) => void updateSubscription(s.tenantId, e.target.value, s.planCode, s.currentPeriodEnd?.slice(0, 10) ?? "")}
+                    className={inputClass}
+                  >
+                    <option value="TRIAL">تجريبي</option>
+                    <option value="ACTIVE">نشط</option>
+                    <option value="PAST_DUE">متعثر الدفع</option>
+                    <option value="CANCELLED">ملغي</option>
+                  </select>
+                </label>
+                <label className="text-sm">
+                  <span className="mb-1 block font-medium">الخطة</span>
+                  <input
+                    defaultValue={s.planCode}
+                    onBlur={(e) => void updateSubscription(s.tenantId, s.status, e.target.value.trim() || s.planCode, s.currentPeriodEnd?.slice(0, 10) ?? "")}
+                    dir="ltr"
+                    className={inputClass}
+                  />
+                </label>
+                <label className="text-sm">
+                  <span className="mb-1 block font-medium">نهاية الفترة</span>
+                  <input
+                    type="date"
+                    defaultValue={s.currentPeriodEnd?.slice(0, 10) ?? ""}
+                    onChange={(e) => void updateSubscription(s.tenantId, s.status, s.planCode, e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <h2 className="font-bold text-slate-900 dark:text-slate-100">منح الوصول الطارئ (Break-glass) الممنوحة لي</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          تظهر المنح النشطة هنا، وتمنحك قراءة بحث المرضى وخطوطهم الزمنية داخل العيادة المانحة فقط حتى الانتهاء.
+        </p>
+        {grants.length === 0 ? (
+          <p className="mt-3 text-slate-500">لا منح بعد.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            {grants.map((g) => (
+              <li key={g.id} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="font-medium text-slate-900 dark:text-slate-100">{g.tenantNameAr}</span>
+                <span className="text-sm text-slate-500">{g.reason}</span>
+                <span className={g.active ? "rounded-full bg-teal-50 px-2 py-0.5 text-sm font-medium text-teal-800 ring-1 ring-teal-100" : "rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600"}>
+                  {g.active ? "نشط" : "منتهٍ"}
+                </span>
+                <span className="ms-auto text-sm text-slate-400" dir="ltr">{g.expiresAt}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

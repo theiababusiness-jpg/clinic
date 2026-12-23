@@ -194,6 +194,7 @@ model Tenant {
   payments               Payment[]
   invoices               Invoice[]
   invoiceItems           InvoiceItem[]
+  breakGlassGrants       BreakGlassGrant[]
 
   @@map("tenants")
 }
@@ -246,6 +247,7 @@ model User {
 
   memberships Membership[]
   sessions    Session[]
+  breakGlassGrants BreakGlassGrant[]
 
   @@map("users")
 }
@@ -884,6 +886,23 @@ model StockMovement {
 
   @@index([tenantId, itemId, createdAt])
   @@map("stock_movements")
+}
+
+model BreakGlassGrant {
+  id             String    @id @default(cuid())
+  tenantId       String
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  engineerUserId String
+  engineer       User      @relation(fields: [engineerUserId], references: [id], onDelete: Cascade)
+  grantedById    String
+  reason         String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([engineerUserId, expiresAt])
+  @@map("break_glass_grants")
 }
 
 model WalkIn {

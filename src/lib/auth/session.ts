@@ -6,6 +6,11 @@ import type { Role } from "@/modules/access/permissions";
 export const SESSION_COOKIE = "clinic_session";
 const SESSION_DAYS = 7;
 
+export interface BreakGlassInfo {
+  tenantId: string;
+  expiresAt: Date;
+}
+
 export interface CurrentSession {
   userId: string;
   email: string;
@@ -15,6 +20,8 @@ export interface CurrentSession {
   role: Role;
   branchIds: string[];
   patientRecordId: string | null;
+  /** Active, unexpired break-glass grant (engineers only). */
+  breakGlass: BreakGlassInfo | null;
 }
 
 interface SessionRow {
@@ -104,15 +111,32 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
   if (!row) return null;
 
   if (row.is_platform_engineer) {
+    // Resolve the active break-glass grant (if any) for this engineer.
+    let breakGlass: BreakGlassInfo | null = null;
+    try {
+      const grantRows = await queryGlobal<{
+        grant: { tenantId: string; expiresAt: string } | null;
+      }>(`SELECT active_break_glass_for_user($1) AS grant`, [row.user_id]);
+      const grant = grantRows[0]?.grant;
+      if (grant?.tenantId && grant.expiresAt) {
+        const expiresAt = new Date(`${grant.expiresAt}Z`);
+        if (expiresAt.getTime() > Date.now()) {
+          breakGlass = { tenantId: grant.tenantId, expiresAt };
+        }
+      }
+    } catch {
+      breakGlass = null;
+    }
     return {
       userId: row.user_id,
       email: row.email,
       name: row.name,
-      tenantId: null,
+      tenantId: breakGlass?.tenantId ?? null,
       tenantNameAr: null,
       role: "PLATFORM_ENGINEER",
       branchIds: [],
       patientRecordId: null,
+      breakGlass,
     };
   }
 
@@ -156,5 +180,6 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     role,
     branchIds,
     patientRecordId,
+    breakGlass: null,
   };
 }

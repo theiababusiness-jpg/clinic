@@ -8,5 +8,6 @@ export function actorFromSession(session: CurrentSession): Actor {
     role: session.role,
     branchIds: session.branchIds,
     patientRecordId: session.patientRecordId,
+    breakGlass: session.breakGlass,
   };
 }

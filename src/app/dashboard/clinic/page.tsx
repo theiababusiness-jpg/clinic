@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import DashboardShell from "@/components/dashboard-shell";
 import { actorFromSession } from "@/lib/auth/actor";
 import { getCurrentSession } from "@/lib/auth/session";
-import { withTenant } from "@/lib/db";
+import { queryGlobal, withTenant } from "@/lib/db";
 import { can } from "@/modules/access/permissions";
+import BreakGlassPanel, { type EngineerOption, type GrantItem } from "./break-glass-panel";
 import ClinicSettingsForms, { type OptionItem, type ServiceItem } from "./settings-forms";
 
 export const instant = false;
@@ -70,7 +71,32 @@ export default async function ClinicSettingsPage() {
        FROM "schedule_exceptions" ORDER BY "date" DESC LIMIT 30`,
     );
 
+    const grantsRes = await client.query<{
+      id: string; engineer_label: string; reason: string;
+      expires_text: string; active: boolean;
+    }>(
+      `SELECT g."id", u."name" AS engineer_label, g."reason",
+              g."expiresAt"::text AS expires_text,
+              (g."revokedAt" IS NULL AND g."expiresAt" > (now() AT TIME ZONE 'UTC')) AS active
+       FROM "break_glass_grants" g
+       JOIN "users" u ON u."id" = g."engineerUserId"
+       ORDER BY g."createdAt" DESC LIMIT 20`,
+    );
+
     return {
+      grants: grantsRes.rows.map(
+        (g): GrantItem => ({
+          id: g.id,
+          engineerName: g.engineer_label,
+          reason: g.reason,
+          expiresLabel: new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
+            timeZone: "Asia/Riyadh",
+            dateStyle: "medium",
+            timeStyle: "short",
+          }).format(new Date(`${g.expires_text.replace(" ", "T")}Z`)),
+          active: g.active,
+        }),
+      ),
       specialties: specialties.rows,
       doctors: doctors.rows,
       branches: branches.rows,
@@ -95,6 +121,13 @@ export default async function ClinicSettingsPage() {
     };
   });
 
+  const engineers = await queryGlobal<EngineerOption>(
+    `SELECT "id", "name" || ' (' || "email" || ')' AS label
+     FROM "users" WHERE "isPlatformEngineer" ORDER BY "name" ASC`,
+  ).catch(() => [] as EngineerOption[]);
+
+  const canGrant = session.role === "OWNER" || session.role === "CLINIC_ADMIN";
+
   return (
     <DashboardShell>
     <main className="mx-auto max-w-4xl px-4 py-8">
@@ -118,6 +151,12 @@ export default async function ClinicSettingsPage() {
           canManageSchedules={canSchedules}
         />
       </div>
+      <div className="mt-6">
+        <BreakGlassPanel grants={data.grants} engineers={engineers} canGrant={canGrant} />
+      </div>
+      <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+        للبحث عن مريض: <Link href="/dashboard/patients" className="text-teal-700 hover:underline dark:text-teal-300">صفحة المرضى</Link>
+      </p>
     </main>
     </DashboardShell>
   );

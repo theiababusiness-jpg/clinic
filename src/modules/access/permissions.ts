@@ -82,10 +82,11 @@ function tenantAllows(actor: Actor, action: Action, resource: Resource, now: Dat
     return actor.role === "PLATFORM_ENGINEER";
   }
   if (actor.tenantId !== resource.tenantId) {
-    // Engineer break-glass: only clinical read, only until expiry.
+    // Engineer break-glass: read-only (patient directory + clinical
+    // timeline), only for the granted tenant, only until expiry.
     if (
       actor.role === "PLATFORM_ENGINEER" &&
-      action === "clinical:read" &&
+      (action === "clinical:read" || action === "patient:read") &&
       actor.breakGlass?.tenantId === resource.tenantId &&
       actor.breakGlass.expiresAt > now
     ) {
@@ -109,10 +110,10 @@ export function can(
   now: Date = new Date(),
 ): boolean {
   if (!tenantAllows(actor, action, resource, now)) return false;
-  // Active break-glass is the only way an engineer may read clinical data.
+  // Active break-glass is the only way an engineer may read patient data.
   if (
     actor.role === "PLATFORM_ENGINEER" &&
-    action === "clinical:read" &&
+    (action === "clinical:read" || action === "patient:read") &&
     actor.breakGlass?.tenantId === resource.tenantId &&
     actor.breakGlass.expiresAt > now
   ) {
