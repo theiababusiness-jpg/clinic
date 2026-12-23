@@ -11,3 +11,4 @@ coverage/
 src/generated/
 *.tsbuildinfo
 next-env.d.ts
+.github/

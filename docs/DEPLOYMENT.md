@@ -1,11 +1,15 @@
 # النشر (إنتاج)
 
-الحالة: **غير منشور بعد** (رُبط Hostinger بالمستودع بتاريخ
-2026-12-23) — رُفع GitHub Actions (`.github/workflows/deploy-package.yml`)
-الذي يبني التطبيق عند كل Push ويرفع حزمة `clinic-deploy.tar.gz`
-كـ artifact جاهز للاستخراج على الخادم.
+الحالة: **مُجهّز للنشر على Hostinger كـ Node Web App** (2026-12-23)
+وبناء تلقائي عبر GitHub Actions (`.github/workflows/deploy-package.yml`)
+يبني التطبيق عند كل Push ويرفع حزمة `clinic-deploy.tar.gz` كـ artifact.
+تحقق المشروع الحي: `GET /api/health`.
 المستودع على GitHub:
 `https://github.com/theiababusiness-jpg/clinic` (فرع `main`).
+ملاحظة: بقاء `clinic.marbrestaurant.com` على صفحة Coming soon يعني أن
+النطاق ما زال موقعًا عاديًا (PHP) لا Node Web App، أو أن النشر لم ينجح
+بعد — الاستضافة المشتركة العادية لا تشغّل Next.js الخادمي. انظر قسم
+«النشر على Hostinger» أدناه.
 
 ## متطلبات الاستضافة
 
@@ -54,6 +58,54 @@ GRANT CONNECT ON DATABASE clinic_saas TO clinic_app;
 GRANT USAGE ON SCHEMA public TO clinic_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_app;
 ```
+
+## النشر على Hostinger (Node Web App من GitHub)
+
+وفق دليل Hostinger الرسمي لنشر Node.js والبرهما (Prisma) على استضافاتهم:
+
+1. **أنشئ النطاق كـ Web App لا كموقع عادي**: Websites ← Add website ←
+   I need a new site ← **Web app**، ثم اختر `clinic.marbrestaurant.com`.
+   النطاقات الفرعية يجب أن تكون موقعًا مستقلًا لا مجلدًا فرعيًا. إن ظهر
+   clinic حاليًا كموقع PHP عادي فلا يمكن تحويله في مكانه: نزّل نسخة
+   احتياطية منه، احذفه (دون حذف خدمة البريد)، ثم أضفه من جديد كـ Web app
+   بنفس النطاق، وتحقق بعدها من سجلات MX.
+2. **اربط المستودع**: Import your Git repository ← Connect with GitHub ←
+   `theiababusiness-jpg/clinic`، الفرع `main`.
+3. **إعدادات البناء**: Framework preset = **Next.js**، Node version =
+   **22.x**، Package manager = **npm** (يُثبّت بـ `npm ci` لوجود
+   `package-lock.json`)، Build command = `npm run build` كما هو —
+   السكربت الافتراضي نفسه صار: `prisma generate && prisma migrate deploy
+   && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs
+   && next build`، فلا حاجة لتغيير أمر البناء في اللوحة متى كان
+   `DATABASE_URL` مضبوطًا (وهو نفسه `build:hostinger`). تنبيه: أي بناء
+   (محلي أو سحابي) يحتاج قاعدة متصلة وإلا توقف عند خطوة الـ migrate —
+   محليًا شغّل `npm run db:dev` أولًا.
+   العميل المولّد (`src/generated/prisma`) غير موجود في المستودع، لذا
+   أُضيف `postinstall: prisma generate` ونُقل `prisma` و`pg` إلى
+   `dependencies` بإصدار مثبّت — لا تعدل ذلك.
+4. **قاعدة البيانات (PostgreSQL)**: من لوحة التطبيق ← Database ← Connect
+   اختر **Supabase** (الخيار المدعوم لـ Postgres في معالج Hostinger)،
+   أنشئ مشروعًا (أقرب منطقة: Central EU Frankfurt)، ثم:
+   - احذف متغير `SUPABASE_API_KEY` الذي أضافه المعالج — التطبيق لا
+     يستخدمه (يتصل بـ Postgres مباشرة)، وإبقاؤه خطر غير لازم.
+   - من Supabase ← Connect ← Direct ← **Session pooler** انسخ الـ URI
+     والصقه في متغير جديد `DATABASE_URL` (لا تشاركه مع أحد).
+   - أضف `CLINIC_APP_PASSWORD` (كلمة قوية تختارها وتحفظها) — سكربت
+     `setup-app-role.mjs` ضمن البناء ينشئ دور `clinic_app` بها ويمنحه
+     الصلاحيات بعد كل Migration، فلا حاجة لـ SQL يدوي. كما يستنتج
+     التطبيق `DATABASE_URL_APP` تلقائيًا من `DATABASE_URL` +
+     `CLINIC_APP_PASSWORD` (يبدّل المستخدم إلى `clinic_app.<ref>`)،
+     لذلك لا تحتاج لصنع `DATABASE_URL_APP` يدويًا إلا إن أردت ضبطًا صريحًا.
+   - (موصى به للعرض الأول مرة واحدة) أضف `SEED_DEMO=1` و`SEED_PASSWORD`
+     بقيمة قوية تحفظها — البناء يبذر العيادة التجريبية/الحسابات عندها.
+     بعد أول دخول ناجح احذف `SEED_DEMO` وأعد النشر ثم غيّر كلمات المرور.
+   - اضغط **Redeploy**. تحقق عبر `GET /api/health` (يجب أن يعيد
+     `{"ok":true,"release":"..."}`) ثم سجّل الدخول.
+   - أدوِر مفتاح `sb_secret` من Supabase إن كان قد ظهر في لقطة شاشة.
+5. **النشر التلقائي**: فعّل Auto-deployment على فرع `main` — كل Push
+   يبني وينشر من جديد في `hbuilds/current/nodejs`. تابع سجل البناء من
+   صفحة Deployments؛ إن فشل، آخر أمر قبل الخطأ يحدد السبب
+   (`npm ci` / `prisma generate` / `next build`).
 
 ## تحذيرات
 

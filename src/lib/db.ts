@@ -7,8 +7,34 @@ import { Pool, type PoolClient } from "pg";
  * Server-only: never import from client components.
  */
 
+function deriveAppConnectionString(): string | undefined {
+  const owner = process.env.DATABASE_URL;
+  const appPassword = process.env.CLINIC_APP_PASSWORD;
+  if (!owner || !appPassword) return undefined;
+  try {
+    const u = new URL(owner);
+    const user = decodeURIComponent(u.username);
+    // Supabase pooler user is `postgres.<project-ref>`; the matching
+    // non-owner role created by setup-app-role.mjs is `clinic_app.<ref>`.
+    // For plain local URLs (user `clinic`/`postgres`) just use clinic_app.
+    if (user.startsWith("postgres.")) {
+      u.username = user.replace(/^postgres\./, "clinic_app.");
+    } else {
+      u.username = "clinic_app";
+    }
+    u.password = appPassword;
+    // Supabase's transaction pooler (port 6543) breaks session-level
+    // SET LOCAL used by withTenant(); prefer the session pooler port.
+    if (u.port === "6543") u.port = "5432";
+    return u.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 const connectionString =
   process.env.DATABASE_URL_APP ??
+  deriveAppConnectionString() ??
   "postgresql://clinic_app:clinic_app123@127.0.0.1:55433/clinic_saas";
 
 const globalForPool = globalThis as unknown as { __clinicPool?: Pool };
