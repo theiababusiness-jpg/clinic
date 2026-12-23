@@ -20,6 +20,15 @@ interface PreviewResult {
   errors: { rowNumber: number; message: string }[];
 }
 
+const NOTIFICATION_CODES = [
+  "appointment_created",
+  "appointment_reminder",
+  "appointment_cancelled",
+  "waitlist_offer",
+  "no_show_followup",
+  "lab_result_ready",
+] as const;
+
 export default function DataPanel(props: Props) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(props.branches[0]?.id ?? "");
@@ -150,12 +159,85 @@ export default function DataPanel(props: Props) {
             )}
           </form>
 
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError(null);
+              const f = new FormData(e.currentTarget);
+              const res = await fetch("/api/notification-templates", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: String(f.get("code")),
+                  channel: String(f.get("channel")),
+                  language: String(f.get("language")),
+                  subject: String(f.get("subject") || "").trim() || undefined,
+                  body: String(f.get("body")).trim(),
+                }),
+              });
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              setBusy(false);
+              if (!res.ok) setError(data.error ?? "تعذّر حفظ القالب");
+              else router.refresh();
+            }}
+            className="mt-5 border-b border-[var(--line)] pb-5"
+          >
+            <h3 className="font-bold text-[var(--ink)]">قوالب الإشعارات</h3>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              تُجمد نسخة القالب داخل كل إرسال — تعديل القالب لا يغير رسائل سابقة، ولا تُكتب تفاصيل سريرية في النصوص.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">رمز الحدث</span>
+                <select name="code" required className={inputClass}>
+                  {NOTIFICATION_CODES.map((c) => (
+                    <option key={c} value={c} dir="ltr">{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">القناة</span>
+                <select name="channel" className={inputClass}>
+                  <option value="IN_APP">داخل التطبيق</option>
+                  <option value="WHATSAPP" dir="ltr">WHATSAPP</option>
+                  <option value="SMS" dir="ltr">SMS</option>
+                  <option value="EMAIL" dir="ltr">EMAIL</option>
+                </select>
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">اللغة</span>
+                <select name="language" className={inputClass}>
+                  <option value="ar">العربية</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label className="text-sm sm:col-span-3">
+                <span className="mb-1 block font-medium">عنوان (اختياري)</span>
+                <input name="subject" className={`${inputClass} w-full`} />
+              </label>
+              <label className="text-sm sm:col-span-3">
+                <span className="mb-1 block font-medium">نص الرسالة *</span>
+                <textarea name="body" required rows={3} className={`${inputClass} w-full`} placeholder="نص عام بلا تفاصيل طبية…" />
+              </label>
+            </div>
+            <button type="submit" disabled={busy} className="mt-3 rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
+              حفظ كنسخة نشطة جديدة
+            </button>
+          </form>
+
           <div className="mt-5 border-b border-[var(--line)] pb-5">
             <h3 className="font-bold text-[var(--ink)]">تصدير بيانات العيادة</h3>
             <p className="mt-1 text-sm text-[var(--muted)]">
               للمالك/المدير فقط. عند انتهاء الاشتراك تُصدَّر هذه المجموعات وفق سياسة العيادة.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
+              <a
+                href="/api/data/export/full"
+                className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 dark:bg-teal-600"
+              >
+                تصدير شامل كامل (JSON)
+              </a>
               {(["patients", "appointments", "payments", "plans"] as const).map((kind) => (
                 <a
                   key={kind}
@@ -201,6 +283,49 @@ export default function DataPanel(props: Props) {
             <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600">
               حفظ سياسة الاحتفاظ
             </button>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--line)] pt-4">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await fetch("/api/data/retention/purge", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ scope: "closed_tasks" }),
+                  });
+                  const data = (await res.json().catch(() => ({}))) as { error?: string; deleted?: number };
+                  setBusy(false);
+                  if (!res.ok) setError(data.error ?? "تعذّر التنفيذ");
+                  else router.refresh();
+                }}
+                className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60 dark:bg-slate-900"
+              >
+                حذف المهام المغلقة المنتهية فقط
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await fetch("/api/data/retention/purge", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ scope: "sent_notifications" }),
+                  });
+                  const data = (await res.json().catch(() => ({}))) as { error?: string; deleted?: number };
+                  setBusy(false);
+                  if (!res.ok) setError(data.error ?? "تعذّر التنفيذ");
+                  else router.refresh();
+                }}
+                className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60 dark:bg-slate-900"
+              >
+                حذف الإشعارات المرسلة المنتهية فقط
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-[var(--muted)]">
+              الحذف يعمل فقط بعد ضبط مدة البيانات غير الطبية، ولا يشمل السجلات الطبية أو المرضى أو المدفوعات أبداً.
+            </p>
           </form>
         </>
       ) : (

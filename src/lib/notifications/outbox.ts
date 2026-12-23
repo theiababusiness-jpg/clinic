@@ -33,7 +33,33 @@ export async function queueAppointmentNotification(
     [input.patientId],
   );
   const granted = consentRes.rows[0]?.status === "GRANTED";
-  const payload = JSON.stringify({ code: input.code, appointmentId: input.appointmentId });
+
+  // Resolve the active clinic template snapshot (fallback: built-in text).
+  // Frozen into the payload so later template edits never rewrite history.
+  const templateRes = await client.query<{ body: string; subject: string | null }>(
+    `SELECT "body", "subject" FROM "notification_templates"
+     WHERE "tenantId" = $1 AND "code" = $2 AND "channel" = 'IN_APP'
+       AND "language" = 'ar' AND "isActive"
+     ORDER BY "version" DESC LIMIT 1`,
+    [input.tenantId, input.code],
+  );
+  const templateBody =
+    templateRes.rows[0]?.body ??
+    ({
+      appointment_created: "تم تأكيد حجز موعدك. نراك قريباً بإذن الله.",
+      appointment_reminder: "تذكير: لديك موعد قادم في العيادة.",
+      appointment_cancelled: "تم إلغاء موعدك. تواصل معنا لإعادة الحجز إن رغبت.",
+      waitlist_offer: "توفر موعد جديد يناسب طلبك — راجع بوابتك للقبول.",
+      no_show_followup: "لم نتمكن من استقبالك في موعدك الأخير. يسعدنا إعادة حجزك.",
+      lab_result_ready: "نتيجة المختبر الخاصة بك جاهزة في بوابتك.",
+    } satisfies Record<string, string>)[input.code];
+
+  const payload = JSON.stringify({
+    code: input.code,
+    appointmentId: input.appointmentId,
+    body: templateBody,
+    subject: templateRes.rows[0]?.subject ?? null,
+  });
 
   if (!granted) {
     await client.query(

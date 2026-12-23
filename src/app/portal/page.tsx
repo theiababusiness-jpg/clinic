@@ -76,9 +76,11 @@ export default async function PortalPage() {
       [patientId],
     );
     const notifRes = await client.query<{
-      id: string; code: string | null; scheduled_text: string; status: string;
+      id: string; code: string | null; body: string | null;
+      scheduled_text: string; status: string;
     }>(
-      `SELECT "id", "payload"->>'code' AS code, "scheduledAt"::text AS scheduled_text, "status"
+      `SELECT "id", "payload"->>'code' AS code, "payload"->>'body' AS body,
+              "scheduledAt"::text AS scheduled_text, "status"
        FROM "notification_deliveries"
        WHERE "patientId" = $1 AND "channel" = 'IN_APP'
        ORDER BY "scheduledAt" DESC LIMIT 20`,
@@ -318,7 +320,10 @@ export default async function PortalPage() {
             <ul className="divide-y divide-[var(--line)]">
               {data.notifications.map((n) => (
                 <li key={n.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <span className="font-medium">{CODE_LABELS[n.code ?? ""] ?? "إشعار"}</span>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{CODE_LABELS[n.code ?? ""] ?? "إشعار"}</span>
+                    {n.body && <span className="block truncate text-sm text-[var(--muted)]">{n.body}</span>}
+                  </span>
                   <span className="text-sm text-[var(--muted)]">{formatRiyadh(n.scheduled_text)}</span>
                   <span className="ms-auto text-sm text-[var(--muted)]">
                     {n.status === "SENT" ? "وصل" : n.status}
