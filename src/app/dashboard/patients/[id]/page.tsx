@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import DashboardShell from "@/components/dashboard-shell";
 import { actorFromSession } from "@/lib/auth/actor";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
 import { can } from "@/modules/access/permissions";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import ConsentControl from "./consent-control";
+import DocumentUpload from "./document-upload";
 
 export const instant = false;
 
@@ -28,6 +30,12 @@ interface ApptRow {
   status: string;
   service_name_ar: string;
   encounter_id: string | null;
+}
+
+interface DocRow {
+  id: string;
+  kind: string;
+  created_text: string;
 }
 
 interface TimelineRow {
@@ -65,6 +73,7 @@ export default async function PatientPage({
 
   if (!can(actor, "patient:read", { tenantId, patientId: id })) {
     return (
+      <DashboardShell>
       <main className="mx-auto max-w-3xl px-4 py-10">
         <h1 className="text-2xl font-bold text-slate-900">المريض</h1>
         <p className="mt-4 rounded-2xl bg-white p-6 text-slate-700 ring-1 ring-slate-200">
@@ -74,10 +83,14 @@ export default async function PatientPage({
           العودة إلى اللوحة
         </Link>
       </main>
+      </DashboardShell>
     );
   }
 
   const canClinicalRead = can(actor, "clinical:read", { tenantId });
+  const canUpload = ["OWNER", "CLINIC_ADMIN", "RECEPTION", "DOCTOR"].includes(
+    session.role,
+  );
   const canConsentManage = can(actor, "consent:manage", { tenantId, patientId: id });
 
   const data = await withTenant(tenantId, async (client) => {
@@ -117,6 +130,12 @@ export default async function PatientPage({
       [id],
     );
 
+    const docsRes = await client.query<DocRow>(
+      `SELECT "id", "kind", "createdAt"::text AS created_text
+       FROM "clinical_documents" WHERE "patientId" = $1 ORDER BY "createdAt" DESC LIMIT 30`,
+      [id],
+    );
+
     let timeline: TimelineRow[] = [];
     if (canClinicalRead) {
       const tl = await client.query<TimelineRow>(
@@ -141,6 +160,7 @@ export default async function PatientPage({
         status: effective.get(t) ?? "WITHDRAWN",
       })),
       appointments: apptRes.rows,
+      documents: docsRes.rows,
       timeline,
     };
   });
@@ -148,6 +168,7 @@ export default async function PatientPage({
   if (!data) notFound();
 
   return (
+    <DashboardShell>
     <main className="mx-auto max-w-4xl px-4 py-8">
       <p className="text-sm text-slate-500">
         <Link href="/dashboard" className="hover:underline">لوحة اليوم</Link>
@@ -193,6 +214,33 @@ export default async function PatientPage({
         )}
       </section>
 
+      <section aria-label="مستندات المريض" className="mt-6 rounded-2xl bg-white ring-1 ring-slate-200">
+        <h2 className="border-b border-slate-200 px-5 py-4 font-bold text-slate-900">
+          المستندات
+        </h2>
+        <div className="px-5 py-4">
+          {data.documents.length === 0 ? (
+            <p className="text-slate-500">لا مستندات بعد.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {data.documents.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                  <span className="font-medium text-slate-800">{d.kind}</span>
+                  <span className="text-sm text-slate-500">{formatRiyadh(d.created_text)}</span>
+                  <a
+                    href={`/api/documents/${d.id}/download`}
+                    className="ms-auto rounded-md bg-white px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50"
+                  >
+                    تنزيل
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {canUpload && <DocumentUpload patientId={id} />}
+        </div>
+      </section>
+
       <section aria-label="الخط الزمني السريري" className="mt-6 rounded-2xl bg-white ring-1 ring-slate-200">
         <h2 className="border-b border-slate-200 px-5 py-4 font-bold text-slate-900">
           الخط الزمني السريري
@@ -219,5 +267,6 @@ export default async function PatientPage({
         )}
       </section>
     </main>
+    </DashboardShell>
   );
 }

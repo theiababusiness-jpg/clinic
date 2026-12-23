@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import ThemeToggle from "@/components/theme-toggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,70 +35,94 @@ export default function LoginPage() {
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-teal-600";
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <h1 className="text-2xl font-bold text-slate-900">تسجيل الدخول</h1>
-      <p className="mt-2 text-slate-600">
-        دخول طاقم العيادة والمهندس. تُحمى الجلسة في قاعدة البيانات وتُلغى
-        فور تسجيل الخروج.
-      </p>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-teal-50 via-white to-slate-50 px-4 py-10 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 start-[-6rem] h-96 w-96 rounded-full bg-teal-600 opacity-20 blur-3xl" />
+        <div className="absolute bottom-[-8rem] end-[-6rem] h-80 w-80 rounded-full bg-teal-400 opacity-15 blur-3xl" />
+      </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="mt-6 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200"
-      >
-        <div>
-          <label htmlFor="email" className="mb-1 block font-medium text-slate-800">
-            البريد الإلكتروني
-          </label>
-          <input
-            id="email"
-            type="email"
-            dir="ltr"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-teal-600"
-          />
-        </div>
-        <div>
-          <label htmlFor="password" className="mb-1 block font-medium text-slate-800">
-            كلمة المرور
-          </label>
-          <input
-            id="password"
-            type="password"
-            dir="ltr"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-teal-600"
-          />
-        </div>
+      <div className="absolute end-4 top-4 sm:end-6 sm:top-6">
+        <ThemeToggle />
+      </div>
 
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-700 ring-1 ring-red-100">
-            {error}
+      <div className="reveal relative w-full max-w-md">
+        <div className="text-center">
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-2xl font-bold text-white shadow-xl"
+          >
+            ع
+          </span>
+          <h1 className="mt-5 text-3xl font-bold">تسجيل الدخول</h1>
+          <p className="mt-2 text-[var(--muted)]">
+            دخول طاقم العيادة والمهندس. تُحمى الجلسة في قاعدة البيانات وتُلغى
+            فور تسجيل الخروج.
           </p>
-        )}
+        </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-teal-700 px-4 py-2.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+        <form
+          onSubmit={onSubmit}
+          className="glass lift-card mt-7 space-y-4 rounded-[1.75rem] p-7"
         >
-          {loading ? "جارٍ الدخول…" : "دخول"}
-        </button>
-      </form>
+          <div>
+            <label htmlFor="email" className="mb-1.5 block font-medium">
+              البريد الإلكتروني
+            </label>
+            <input
+              id="email"
+              type="email"
+              dir="ltr"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`${inputClass} text-left`}
+              placeholder="you@clinic.test"
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="mb-1.5 block font-medium">
+              كلمة المرور
+            </label>
+            <input
+              id="password"
+              type="password"
+              dir="ltr"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={`${inputClass} text-left`}
+              placeholder="••••••••"
+            />
+          </div>
 
-      {/* Dev hint only — remove before production. */}
-      <p className="mt-4 text-center text-sm text-slate-500" dir="ltr">
-        Demo: owner@noor.test / reception@noor.test / doctor@noor.test
-        <br />
-        platform@clinic-saas.local — password: Clinic123!
-      </p>
+          {error && (
+            <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-red-700 ring-1 ring-red-100 dark:bg-red-950 dark:text-red-200 dark:ring-red-900">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-teal-700 py-3 text-lg font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-800 disabled:translate-y-0 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500"
+          >
+            {loading ? "جارٍ الدخول…" : "دخول"}
+          </button>
+        </form>
+
+        {/* Dev hint only — remove before production. */}
+        <p className="mt-4 text-center text-sm text-[var(--muted)]" dir="ltr">
+          Demo: owner@noor.test / reception@noor.test / doctor@noor.test
+          <br />
+          platform@clinic-saas.local — password: Clinic123!
+        </p>
+      </div>
     </main>
   );
 }

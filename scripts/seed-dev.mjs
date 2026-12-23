@@ -3,6 +3,8 @@
 // Run while `npm run db:dev` is up:  npm run db:seed
 import { execFileSync } from "node:child_process";
 import { randomBytes, scryptSync } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { Client } from "pg";
 
@@ -111,6 +113,7 @@ const users = [
   ["user-owner", "owner@noor.test", "مالك العيادة", false],
   ["user-reception", "reception@noor.test", "موظف الاستقبال", false],
   ["user-doctor", "doctor@noor.test", "طبيب الأسنان", false],
+  ["user-patient", "patient@noor.test", "سارة محمد التجريبية", false],
   ["user-engineer", "platform@clinic-saas.local", "مهندس المنصة", true],
 ];
 for (const [id, email, name, eng] of users) {
@@ -124,16 +127,17 @@ for (const [id, email, name, eng] of users) {
 
 // Memberships
 const memberships = [
-  ["mem-owner", "user-owner", "OWNER", []],
-  ["mem-reception", "user-reception", "RECEPTION", ["branch-demo"]],
-  ["mem-doctor", "user-doctor", "DOCTOR", ["branch-demo"]],
+  ["mem-owner", "user-owner", "OWNER", [], null],
+  ["mem-reception", "user-reception", "RECEPTION", ["branch-demo"], null],
+  ["mem-doctor", "user-doctor", "DOCTOR", ["branch-demo"], null],
+  ["mem-patient", "user-patient", "PATIENT", [], "pat-demo-1"],
 ];
-for (const [id, userId, role, branchIds] of memberships) {
+for (const [id, userId, role, branchIds, patientId] of memberships) {
   await db.query(
-    `INSERT INTO "memberships" ("id","userId","tenantId","role","branchIds")
-     VALUES ($1,$2,'tenant-demo',$3,$4)
-     ON CONFLICT ("userId","tenantId") DO UPDATE SET "role" = EXCLUDED."role", "branchIds" = EXCLUDED."branchIds"`,
-    [id, userId, role, branchIds],
+    `INSERT INTO "memberships" ("id","userId","tenantId","role","branchIds","patientId")
+     VALUES ($1,$2,'tenant-demo',$3,$4,$5)
+     ON CONFLICT ("userId","tenantId") DO UPDATE SET "role" = EXCLUDED."role", "branchIds" = EXCLUDED."branchIds", "patientId" = EXCLUDED."patientId"`,
+    [id, userId, role, branchIds, patientId],
   );
 }
 
@@ -237,9 +241,23 @@ await db.query(
    ON CONFLICT DO NOTHING`,
 );
 
+// Seeded patient document in local storage (same key scheme as the app).
+const docDir = path.join(os.tmpdir(), "clinic-saas-documents", "tenant-demo", "pat-demo-1");
+await fs.promises.mkdir(docDir, { recursive: true });
+await fs.promises.writeFile(
+  path.join(docDir, "seed-referral.txt"),
+  "SEED-REFERRAL-DOC\nخطاب إحالة تجريبي — بيانات تطوير فقط.\n",
+  "utf8",
+);
+await db.query(
+  `INSERT INTO "clinical_documents" ("id","tenantId","patientId","kind","storageKey","mimeType","uploadedById")
+   VALUES ('doc-seed-1','tenant-demo','pat-demo-1','referral','tenant-demo/pat-demo-1/seed-referral.txt','text/plain','user-doctor')
+   ON CONFLICT DO NOTHING`,
+);
+
 await db.end();
 console.log("SEED_OK tenant=tenant-demo (noor-dental)");
 console.log(`Dev logins (password: ${PASSWORD}):`);
-console.log("  owner@noor.test / reception@noor.test / doctor@noor.test");
+console.log("  owner@noor.test / reception@noor.test / doctor@noor.test / patient@noor.test");
 console.log("  platform@clinic-saas.local (engineer, no clinic data access)");
 console.log(`Today (${today}, Asia/Riyadh): 3 appointments seeded.`);

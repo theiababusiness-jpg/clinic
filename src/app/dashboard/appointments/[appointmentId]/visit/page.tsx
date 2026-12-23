@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import DashboardShell from "@/components/dashboard-shell";
 import { actorFromSession } from "@/lib/auth/actor";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
@@ -49,6 +50,7 @@ export default async function VisitPage({
   const session = await getCurrentSession();
   if (!session) redirect("/login");
   if (!session.tenantId) redirect("/dashboard");
+  if (session.role === "PATIENT") redirect("/portal");
   const { appointmentId } = await params;
   const tenantId = session.tenantId;
   const actor = actorFromSession(session);
@@ -116,6 +118,7 @@ export default async function VisitPage({
   }));
 
   return (
+    <DashboardShell>
     <main className="mx-auto max-w-4xl px-4 py-8">
       <header>
         <p className="text-sm text-slate-500">
@@ -171,5 +174,6 @@ export default async function VisitPage({
         </div>
       )}
     </main>
+    </DashboardShell>
   );
 }

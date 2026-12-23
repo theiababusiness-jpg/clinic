@@ -207,6 +207,8 @@ model Membership {
   // Branch scope. Empty means all tenant branches for OWNER/CLINIC_ADMIN;
   // other roles must list the branches they may access.
   branchIds String[] @default([])
+  // Linked patient record for PATIENT-role portal accounts.
+  patientId String?
 
   @@unique([userId, tenantId])
   @@index([tenantId])

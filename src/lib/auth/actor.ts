@@ -7,5 +7,6 @@ export function actorFromSession(session: CurrentSession): Actor {
     tenantId: session.tenantId,
     role: session.role,
     branchIds: session.branchIds,
+    patientRecordId: session.patientRecordId,
   };
 }

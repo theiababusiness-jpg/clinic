@@ -39,7 +39,39 @@ html.dark body {
   outline-offset: 2px;
 }
 
-/* --- Prototype design system (clinic page + reception dashboard) --- */
+/* --- Design system (clinic page + staff workspace) --- */
+
+/*
+ * Legacy dark bridge: screens built before the token system use slate
+ * utilities. In dark mode they map onto the same identity tokens so every
+ * screen stays readable without rewriting each class. New code should use
+ * var(--surface)/var(--ink)/var(--line) directly.
+ */
+html.dark .bg-white {
+  background-color: var(--surface);
+}
+html.dark .bg-slate-50 {
+  background-color: var(--surface-soft);
+}
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+  color: var(--ink);
+}
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: var(--muted);
+}
+html.dark .ring-slate-200,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  --tw-ring-color: var(--line);
+  border-color: var(--line);
+}
+html.dark .divide-slate-100 > * {
+  border-color: var(--line);
+}
 
 .glass {
   background: color-mix(in srgb, var(--surface) 68%, transparent);

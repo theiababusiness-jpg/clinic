@@ -100,6 +100,8 @@ export default async function DashboardPage() {
     );
   }
 
+  if (session.role === "PATIENT") redirect("/portal");
+
   const { start, end, label } = riyadhTodayBoundsUtcWall();
   const tenantId = session.tenantId;
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import DashboardShell from "@/components/dashboard-shell";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
 import TasksBoard, { type TaskItem } from "./tasks-board";
@@ -10,6 +11,7 @@ export default async function TasksPage() {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
   if (!session.tenantId) redirect("/dashboard");
+  if (session.role === "PATIENT") redirect("/portal");
   const tenantId = session.tenantId;
 
   const canCreate = ["OWNER", "CLINIC_ADMIN", "RECEPTION", "DOCTOR"].includes(session.role);
@@ -60,6 +62,7 @@ export default async function TasksPage() {
   });
 
   return (
+    <DashboardShell>
     <main className="mx-auto max-w-4xl px-4 py-8">
       <p className="text-sm text-slate-500">
         <Link href="/dashboard" className="hover:underline">لوحة اليوم</Link>
@@ -76,5 +79,6 @@ export default async function TasksPage() {
         />
       </div>
     </main>
+    </DashboardShell>
   );
 }

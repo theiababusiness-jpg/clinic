@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import DashboardShell from "@/components/dashboard-shell";
 import { actorFromSession } from "@/lib/auth/actor";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
@@ -34,6 +35,7 @@ export default async function NotificationsPage() {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
   if (!session.tenantId) redirect("/dashboard");
+  if (session.role === "PATIENT") redirect("/portal");
   const tenantId = session.tenantId;
   const canProcess = can(actorFromSession(session), "export:data", { tenantId });
 
@@ -58,6 +60,7 @@ export default async function NotificationsPage() {
   });
 
   return (
+    <DashboardShell>
     <main className="mx-auto max-w-4xl px-4 py-8">
       <p className="text-sm text-slate-500">
         <Link href="/dashboard" className="hover:underline">لوحة اليوم</Link>
@@ -93,5 +96,6 @@ export default async function NotificationsPage() {
         )}
       </section>
     </main>
+    </DashboardShell>
   );
 }

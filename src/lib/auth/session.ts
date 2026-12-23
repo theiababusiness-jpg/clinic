@@ -14,6 +14,7 @@ export interface CurrentSession {
   tenantNameAr: string | null;
   role: Role;
   branchIds: string[];
+  patientRecordId: string | null;
 }
 
 interface SessionRow {
@@ -25,6 +26,7 @@ interface SessionRow {
   tenant_name_ar: string | null;
   role: Role | null;
   branch_ids: string[] | null;
+  patient_id: string | null;
 }
 
 export function hashToken(token: string): string {
@@ -90,7 +92,7 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     `SELECT u."id" AS user_id, u."email", u."name",
             u."isPlatformEngineer" AS is_platform_engineer,
             s."tenantId" AS tenant_id, NULL AS tenant_name_ar,
-            NULL AS role, NULL AS branch_ids
+            NULL AS role, NULL AS branch_ids, NULL AS patient_id
      FROM "sessions" s
      JOIN "users" u ON u."id" = s."userId"
      WHERE s."tokenHash" = $1
@@ -110,6 +112,7 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
       tenantNameAr: null,
       role: "PLATFORM_ENGINEER",
       branchIds: [],
+      patientRecordId: null,
     };
   }
 
@@ -118,14 +121,16 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
   // Step 2 (inside tenant RLS context): membership role + tenant name.
   const tenantId = row.tenant_id;
   const userId = row.user_id;
-  const { role, branchIds, tenantNameAr } = await withTenant(
+  const { role, branchIds, tenantNameAr, patientRecordId } = await withTenant(
     tenantId,
     async (client) => {
       const membership = await client.query<{
         role: Role;
         branch_ids: string[] | null;
+        patient_id: string | null;
       }>(
-        `SELECT "role", "branchIds" AS branch_ids FROM "memberships"
+        `SELECT "role", "branchIds" AS branch_ids, "patientId" AS patient_id
+         FROM "memberships"
          WHERE "userId" = $1 AND "tenantId" = $2`,
         [userId, tenantId],
       );
@@ -137,6 +142,7 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
         role: membership.rows[0]?.role ?? "PATIENT",
         branchIds: membership.rows[0]?.branch_ids ?? [],
         tenantNameAr: tenant.rows[0]?.name_ar ?? null,
+        patientRecordId: membership.rows[0]?.patient_id ?? null,
       };
     },
   );
@@ -149,5 +155,6 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
     tenantNameAr,
     role,
     branchIds,
+    patientRecordId,
   };
 }

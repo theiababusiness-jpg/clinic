@@ -28,7 +28,14 @@ export async function POST(
 
   const tenantId = session.tenantId;
   try {
-    assertCan(actorFromSession(session), "consent:manage", { tenantId, patientId });
+    if (session.role === "PATIENT") {
+      // Portal self-service: patients may only change their OWN consents.
+      if (session.patientRecordId !== patientId) {
+        return Response.json({ error: "لا يمكنك تعديل موافقات مريض آخر" }, { status: 403 });
+      }
+    } else {
+      assertCan(actorFromSession(session), "consent:manage", { tenantId, patientId });
+    }
   } catch {
     return Response.json({ error: "ليست لديك صلاحية إدارة الموافقات" }, { status: 403 });
   }
