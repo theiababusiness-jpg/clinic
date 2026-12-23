@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
-import { storeDocument } from "@/lib/storage/documents";
+import { storeDocumentAuto } from "@/lib/storage/s3";
 
 const ALLOWED_MIME = new Set([
   "application/pdf",
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const tenantId = session.tenantId;
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const key = await storeDocument({
+    const key = await storeDocumentAuto({
       tenantId,
       patientId,
       buffer,

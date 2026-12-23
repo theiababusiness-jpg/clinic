@@ -1,7 +1,7 @@
 import path from "node:path";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
-import { readDocument } from "@/lib/storage/documents";
+import { readDocumentAuto } from "@/lib/storage/s3";
 
 const DOWNLOAD_ROLES = ["OWNER", "CLINIC_ADMIN", "RECEPTION", "DOCTOR"];
 
@@ -54,7 +54,7 @@ export async function GET(
 
     if (!doc) return Response.json({ error: "المستند غير موجود" }, { status: 404 });
 
-    const buffer = await readDocument(doc.storage_key);
+    const buffer = await readDocumentAuto(doc.storage_key);
     const filename = path.basename(doc.storage_key);
     return new Response(new Uint8Array(buffer), {
       headers: {

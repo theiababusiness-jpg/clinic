@@ -6,6 +6,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { queryGlobal, withTenant } from "@/lib/db";
 import { can } from "@/modules/access/permissions";
 import BreakGlassPanel, { type EngineerOption, type GrantItem } from "./break-glass-panel";
+import DataPanel from "./data-panel";
 import ClinicSettingsForms, { type OptionItem, type ServiceItem } from "./settings-forms";
 
 export const instant = false;
@@ -83,7 +84,16 @@ export default async function ClinicSettingsPage() {
        ORDER BY g."createdAt" DESC LIMIT 20`,
     );
 
+    const tenantRes = await client.query<{
+      retention_years: number | null; non_medical_days: number | null;
+    }>(`SELECT "retentionYears" AS retention_years, "nonMedicalRetentionDays" AS non_medical_days FROM "tenants" WHERE "id" = $1`, [tenantId]);
+    const medCountRes = await client.query<{ c: number }>(
+      `SELECT count(*)::int AS c FROM "clinical_records"`,
+    );
     return {
+      retentionYears: tenantRes.rows[0]?.retention_years ?? null,
+      nonMedicalDays: tenantRes.rows[0]?.non_medical_days ?? null,
+      medicalRecords: medCountRes.rows[0]?.c ?? 0,
       grants: grantsRes.rows.map(
         (g): GrantItem => ({
           id: g.id,
@@ -153,6 +163,15 @@ export default async function ClinicSettingsPage() {
       </div>
       <div className="mt-6">
         <BreakGlassPanel grants={data.grants} engineers={engineers} canGrant={canGrant} />
+      </div>
+      <div className="mt-6">
+        <DataPanel
+          branches={data.branches}
+          retentionYears={data.retentionYears}
+          nonMedicalDays={data.nonMedicalDays}
+          medicalRecords={data.medicalRecords}
+          canManage={canGrant}
+        />
       </div>
       <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
         للبحث عن مريض: <Link href="/dashboard/patients" className="text-teal-700 hover:underline dark:text-teal-300">صفحة المرضى</Link>

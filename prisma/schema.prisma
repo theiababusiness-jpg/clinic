@@ -159,6 +159,8 @@ model Tenant {
   // Legal medical-record retention (years). Set from the Saudi regulatory
   // reference before production; never hard-delete medical records.
   retentionYears Int?
+  // Non-medical data retention (days). Null = keep until clinic policy set.
+  nonMedicalRetentionDays Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
