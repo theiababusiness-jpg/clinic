@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { actorFromSession } from "@/lib/auth/actor";
+import { getCurrentSession } from "@/lib/auth/session";
+import { withTenant } from "@/lib/db";
+import { can } from "@/modules/access/permissions";
+import ClinicSettingsForms, { type OptionItem, type ServiceItem } from "./settings-forms";
+
+export const instant = false;
+
+const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const EXC_LABELS: Record<string, string> = {
+  LEAVE: "إجازة",
+  DAY_OFF: "عطلة",
+  EXTRA_HOURS: "ساعات إضافية",
+};
+
+function fmtMinutes(m: number): string {
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
+export default async function ClinicSettingsPage() {
+  const session = await getCurrentSession();
+  if (!session) redirect("/login");
+  if (!session.tenantId) redirect("/dashboard");
+  const tenantId = session.tenantId;
+  const actor = actorFromSession(session);
+
+  const canServices = can(actor, "service:manage", { tenantId });
+  const canSchedules = can(actor, "schedule:manage", { tenantId });
+
+  const data = await withTenant(tenantId, async (client) => {
+    const specialties = await client.query<OptionItem>(
+      `SELECT "id", "name_ar" AS label FROM "specialties" ORDER BY "name_ar"`,
+    );
+    const doctors = await client.query<OptionItem>(
+      `SELECT d."id", COALESCE(d."displayNameAr", u."name") AS label
+       FROM "doctor_profiles" d JOIN "users" u ON u."id" = d."userId" ORDER BY label`,
+    );
+    const branches = await client.query<OptionItem>(
+      `SELECT "id", "name_ar" AS label FROM "branches" ORDER BY "name_ar"`,
+    );
+    const servicesRes = await client.query<{
+      id: string; name_ar: string; code: string; price: string;
+      duration_minutes: number; is_active: boolean;
+    }>(
+      `SELECT "id", "name_ar", "code", "price"::text AS price,
+              "durationMinutes" AS duration_minutes, "isActive" AS is_active
+       FROM "services" ORDER BY "price" ASC`,
+    );
+    const docName = new Map(doctors.rows.map((d) => [d.id, d.label]));
+    const branchName = new Map(branches.rows.map((b) => [b.id, b.label]));
+
+    const schedRes = await client.query<{
+      id: string; doctor_id: string; branch_id: string;
+      weekday: number; start_minute: number; end_minute: number;
+    }>(
+      `SELECT "id", "doctorId" AS doctor_id, "branchId" AS branch_id,
+              "weekday", "startMinute" AS start_minute, "endMinute" AS end_minute
+       FROM "doctor_schedules" ORDER BY "weekday" ASC`,
+    );
+    const excRes = await client.query<{
+      id: string; doctor_id: string; branch_id: string;
+      date_text: string; type: string; reason: string | null;
+    }>(
+      `SELECT "id", "doctorId" AS doctor_id, "branchId" AS branch_id,
+              "date"::text AS date_text, "type", "reason"
+       FROM "schedule_exceptions" ORDER BY "date" DESC LIMIT 30`,
+    );
+
+    return {
+      specialties: specialties.rows,
+      doctors: doctors.rows,
+      branches: branches.rows,
+      services: servicesRes.rows.map(
+        (s): ServiceItem => ({
+          id: s.id,
+          nameAr: s.name_ar,
+          code: s.code,
+          price: s.price,
+          durationMinutes: s.duration_minutes,
+          isActive: s.is_active,
+        }),
+      ),
+      schedules: schedRes.rows.map((s) => ({
+        id: s.id,
+        label: `${docName.get(s.doctor_id) ?? "طبيب"} — ${WEEKDAYS[s.weekday]} ${fmtMinutes(s.start_minute)}–${fmtMinutes(s.end_minute)} (${branchName.get(s.branch_id) ?? ""})`,
+      })),
+      exceptions: excRes.rows.map((e) => ({
+        id: e.id,
+        label: `${EXC_LABELS[e.type] ?? e.type} ${e.date_text} — ${docName.get(e.doctor_id) ?? "طبيب"} (${branchName.get(e.branch_id) ?? ""})${e.reason ? ` — ${e.reason}` : ""}`,
+      })),
+    };
+  });
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <p className="text-sm text-slate-500">
+        <Link href="/dashboard" className="hover:underline">لوحة اليوم</Link>
+      </p>
+      <h1 className="mt-2 text-2xl font-bold text-slate-900">إعدادات العيادة</h1>
+      <p className="mt-2 text-slate-600">
+        الخدمات والدوام تُعدّل أسعارها ومددها بأثر مستقبلي فقط — المواعيد
+        القائمة تحتفظ بلقطتها وقت الحجز.
+      </p>
+      <div className="mt-6">
+        <ClinicSettingsForms
+          specialties={data.specialties}
+          doctors={data.doctors}
+          branches={data.branches}
+          services={data.services}
+          schedules={data.schedules}
+          exceptions={data.exceptions}
+          canManageServices={canServices}
+          canManageSchedules={canSchedules}
+        />
+      </div>
+    </main>
+  );
+}

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
+import { queueAppointmentNotification } from "@/lib/notifications/outbox";
 import { assertCan, type Actor } from "@/modules/access/permissions";
 import {
   APPOINTMENT_STATUSES,
@@ -39,8 +40,13 @@ export async function POST(
 
   try {
     const newStatus = await withTenant(tenantId, async (client) => {
-      const res = await client.query<{ status: AppointmentStatus; branch_id: string }>(
-        `SELECT "status", "branchId" AS branch_id FROM "appointments"
+      const res = await client.query<{
+        status: AppointmentStatus;
+        branch_id: string;
+        patient_id: string;
+      }>(
+        `SELECT "status", "branchId" AS branch_id, "patientId" AS patient_id
+         FROM "appointments"
          WHERE "id" = $1 FOR UPDATE`,
         [id],
       );
@@ -87,6 +93,15 @@ export async function POST(
           JSON.stringify({ from: appt.status, to: body.to }),
         ],
       );
+      if (body.to === "CANCELLED" || body.to === "NO_SHOW") {
+        await queueAppointmentNotification(client, {
+          tenantId,
+          patientId: appt.patient_id,
+          appointmentId: id,
+          code: "appointment_cancelled",
+          scheduledAtUtcWall: new Date().toISOString().slice(0, 19),
+        });
+      }
       return body.to;
     });
     return Response.json({ ok: true, status: newStatus });

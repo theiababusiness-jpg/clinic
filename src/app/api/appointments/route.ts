@@ -10,6 +10,7 @@ import {
   riyadhToday,
   weekdayOfRiyadhDate,
 } from "@/modules/appointments/booking-window";
+import { queueAppointmentNotification } from "@/lib/notifications/outbox";
 import { validateCustomFields } from "@/modules/custom-fields/schema";
 import { DENTAL_TEMPLATE, PHYSIOTHERAPY_TEMPLATE } from "@/modules/specialties/templates";
 
@@ -203,6 +204,21 @@ export async function POST(request: Request) {
          VALUES ($1,$2,$3,'BOOKED','BOOKED','created',$4)`,
         [newId("tr"), tenantId, id, session.userId],
       );
+      const nowUtcWall = new Date().toISOString().slice(0, 19);
+      await queueAppointmentNotification(client, {
+        tenantId,
+        patientId: patientId as string,
+        appointmentId: id,
+        code: "appointment_created",
+        scheduledAtUtcWall: nowUtcWall,
+      });
+      await queueAppointmentNotification(client, {
+        tenantId,
+        patientId: patientId as string,
+        appointmentId: id,
+        code: "appointment_reminder",
+        scheduledAtUtcWall: addMinutesToUtcWall(startsAt, -24 * 60),
+      });
       return id;
     });
 

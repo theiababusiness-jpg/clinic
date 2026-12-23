@@ -140,12 +140,21 @@ export default async function DashboardPage() {
             {branchNames.length ? branchNames.join("، ") : "كل الفروع"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/dashboard/book"
             className="rounded-lg bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800"
           >
             حجز جديد
+          </Link>
+          <Link href="/dashboard/clinic" className="rounded-lg bg-white px-4 py-2 font-medium text-teal-900 ring-1 ring-teal-200 hover:bg-teal-50">
+            إعدادات العيادة
+          </Link>
+          <Link href="/dashboard/tasks" className="rounded-lg bg-white px-4 py-2 font-medium text-teal-900 ring-1 ring-teal-200 hover:bg-teal-50">
+            المهام
+          </Link>
+          <Link href="/dashboard/notifications" className="rounded-lg bg-white px-4 py-2 font-medium text-teal-900 ring-1 ring-teal-200 hover:bg-teal-50">
+            الإشعارات
           </Link>
           <LogoutButton />
         </div>

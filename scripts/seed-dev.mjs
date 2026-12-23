@@ -44,6 +44,20 @@ execFileSync(
 const db = new Client({ connectionString: ownerUrl });
 await db.connect();
 
+// (Re)grant the non-owner app role AFTER migrations: grants only cover
+// tables existing at grant time, so a fresh DB needs this ordering.
+await db.query(`
+  DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
+      CREATE ROLE clinic_app LOGIN PASSWORD 'clinic_app123';
+    END IF;
+  END $$`);
+await db.query(`GRANT CONNECT ON DATABASE clinic_saas TO clinic_app`);
+await db.query(`GRANT USAGE ON SCHEMA public TO clinic_app`);
+await db.query(
+  `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_app`,
+);
+
 const pw = hashPassword(PASSWORD);
 const today = riyadhToday();
 const tomorrow = plusDays(today, 1);
