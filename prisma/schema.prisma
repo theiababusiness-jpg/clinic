@@ -184,6 +184,7 @@ model Tenant {
   auditLogs              AuditLog[]
   fieldSchemas           CustomFieldSchema[]
   waitlistEntries        WaitlistEntry[]
+  walkIns                WalkIn[]
   labOrders              LabOrder[]
   inventoryItems         InventoryItem[]
   stockMovements         StockMovement[]
