@@ -72,6 +72,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_ap
    **22.x**، Package manager = **npm** (يُثبّت بـ `npm ci` لوجود
    `package-lock.json`)، Build command = `npm run build` كما هو —
    السكربت الافتراضي نفسه صار: `prisma generate && prisma migrate deploy
+   && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs
    && next build`، فلا حاجة لتغيير أمر البناء في اللوحة متى كان
    `DATABASE_URL` مضبوطًا (وهو نفسه `build:hostinger`). تنبيه: أي بناء
    (محلي أو سحابي) يحتاج قاعدة متصلة وإلا توقف عند خطوة الـ migrate —
@@ -80,12 +81,22 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_ap
    أُضيف `postinstall: prisma generate` ونُقل `prisma` و`pg` إلى
    `dependencies` بإصدار مثبّت — لا تعدل ذلك.
 4. **قاعدة البيانات (PostgreSQL)**: من لوحة التطبيق ← Database ← Connect
-   اختر **Supabase** (الخيار المدعوم لـ Postgres في معالج Hostinger) —
-   يُعبأ `DATABASE_URL` تلقائيًا. ثم عيّن يدويًا `DATABASE_URL_APP`
-   (دور `clinic_app` غير المالك) و`AUTH_SECRET` (قيمة عشوائية طويلة)
-   و`DOCUMENT_STORAGE_DIR` (مسار قابل للكتابة داخل حساب الاستضافة).
-   بعد أول Migration أنشئ دور `clinic_app` ومنحه كما في قسم «خطوات
-   النشر» أعلاه، وإلا لن تعمل سياسات RLS.
+   اختر **Supabase** (الخيار المدعوم لـ Postgres في معالج Hostinger)،
+   أنشئ مشروعًا (أقرب منطقة: Central EU Frankfurt)، ثم:
+   - احذف متغير `SUPABASE_API_KEY` الذي أضافه المعالج — التطبيق لا
+     يستخدمه (يتصل بـ Postgres مباشرة)، وإبقاؤه خطر غير لازم.
+   - من Supabase ← Connect ← Direct ← **Session pooler** انسخ الـ URI
+     والصقه في متغير جديد `DATABASE_URL` (لا تشاركه مع أحد).
+   - أضف `CLINIC_APP_PASSWORD` (كلمة قوية تختارها وتحفظها) — سكربت
+     `setup-app-role.mjs` ضمن البناء ينشئ دور `clinic_app` بها ويمنحه
+     الصلاحيات بعد كل Migration، فلا حاجة لـ SQL يدوي.
+   - ابنِ `DATABASE_URL_APP` من نفس URI الـ Session pooler بتغيير
+     المستخدم إلى `clinic_app.<project-ref>` وكلمة المرور إلى قيمة
+     `CLINIC_APP_PASSWORD` (وقاعدة البيانات `postgres`)، وأضفه متغيرًا.
+   - اختياري للعرض الأول فقط: `SEED_DEMO=1` و`SEED_PASSWORD` (قوية) —
+     سكربت `seed-prod.mjs` يبذر العيادة التجريبية مرة واحدة أثناء
+     البناء؛ بعد نجاح الدخول الأول احذف `SEED_DEMO` وأعد النشر.
+   - تحقق من أي نشر عبر `GET /api/health` (يحمل علامة الإصدار).
 5. **النشر التلقائي**: فعّل Auto-deployment على فرع `main` — كل Push
    يبني وينشر من جديد في `hbuilds/current/nodejs`. تابع سجل البناء من
    صفحة Deployments؛ إن فشل، آخر أمر قبل الخطأ يحدد السبب

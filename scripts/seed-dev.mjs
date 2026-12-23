@@ -1,6 +1,8 @@
-// Seeds the demo dental clinic into the LOCAL DEV database only.
-// Idempotent (fixed ids + ON CONFLICT DO NOTHING / DO UPDATE for users).
-// Run while `npm run db:dev` is up:  npm run db:seed
+// Seeds the demo dental clinic. Idempotent (fixed ids + ON CONFLICT).
+// Local: while `npm run db:dev` is up, run `npm run db:seed`.
+// Production (Supabase): set DATABASE_URL (owner) + CLINIC_APP_PASSWORD
+// and run via scripts/seed-prod.mjs (guarded by SEED_DEMO=1) — demo only,
+// change the seeded passwords right after first login.
 import { execFileSync } from "node:child_process";
 import { randomBytes, scryptSync } from "node:crypto";
 import fs from "node:fs";
@@ -9,7 +11,10 @@ import path from "node:path";
 import { Client } from "pg";
 
 const PORT = 55433;
-const ownerUrl = `postgresql://clinic:clinic123@127.0.0.1:${PORT}/clinic_saas`;
+// Local default; production (Supabase) passes DATABASE_URL (owner) via env.
+const ownerUrl =
+  process.env.DATABASE_URL ??
+  `postgresql://clinic:clinic123@127.0.0.1:${PORT}/clinic_saas`;
 const PASSWORD = process.env.SEED_PASSWORD ?? "Clinic123!";
 
 function hashPassword(pw) {
@@ -48,13 +53,18 @@ await db.connect();
 
 // (Re)grant the non-owner app role AFTER migrations: grants only cover
 // tables existing at grant time, so a fresh DB needs this ordering.
+const appPw = (process.env.CLINIC_APP_PASSWORD ?? "clinic_app123").replaceAll("'", "''");
 await db.query(`
   DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
-      CREATE ROLE clinic_app LOGIN PASSWORD 'clinic_app123';
+      CREATE ROLE clinic_app LOGIN PASSWORD '${appPw}';
     END IF;
   END $$`);
-await db.query(`GRANT CONNECT ON DATABASE clinic_saas TO clinic_app`);
+await db.query(`ALTER ROLE clinic_app WITH PASSWORD '${appPw}'`);
+const { rows: dbNameRows } = await db.query(`SELECT current_database() AS db`);
+const dbName = dbNameRows[0].db;
+if (!/^[A-Za-z0-9_]+$/.test(dbName)) throw new Error(`Unexpected database name: ${dbName}`);
+await db.query(`GRANT CONNECT ON DATABASE "${dbName}" TO clinic_app`);
 await db.query(`GRANT USAGE ON SCHEMA public TO clinic_app`);
 await db.query(
   `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_app`,

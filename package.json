@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma migrate deploy && next build",
+    "build": "prisma generate && node scripts/migrate-deploy.mjs && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -17,7 +17,7 @@
     "db:backup": "node scripts/backup.mjs",
     "db:restore-drill": "node scripts/restore-drill.mjs",
     "postinstall": "prisma generate",
-    "build:hostinger": "prisma generate && prisma migrate deploy && next build"
+    "build:hostinger": "prisma generate && node scripts/migrate-deploy.mjs && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs && next build"
   },
   "engines": {
     "node": ">=20"
