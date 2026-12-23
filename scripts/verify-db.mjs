@@ -239,13 +239,22 @@ try {
      VALUES ('plan-vfy','tenant-a','pat-a','branch-a','Verify Plan','PENDING_APPROVAL',200,'user-doc-a', now())`,
   );
   await owner.query(
-    `INSERT INTO "treatment_plan_items" ("id","tenantId","planId","descriptionAr","quantity","unitPrice","lineTotal")
-     VALUES ('item-vfy','tenant-a','plan-vfy','Consult',1,200,200)`,
+    `INSERT INTO "treatment_plan_items" ("id","tenantId","planId","descriptionAr","quantity","unitPrice","lineTotal","plannedSessions")
+     VALUES ('item-vfy','tenant-a','plan-vfy','Consult',1,200,200,4)`,
   );
   const frozenErr = await inTenant("tenant-a", async () => {
     await app.query(`UPDATE "treatment_plan_items" SET "unitPrice" = 1 WHERE "id"='item-vfy'`);
   }).then(() => null, (e) => e);
   check("plan items frozen after submit", !!frozenErr, frozenErr?.message);
+
+  // Session counter alone remains writable after submission (progress,
+  // not plan content) — price/planned edits above stay frozen.
+  const sessionTick = await inTenant("tenant-a", async () => {
+    await app.query(
+      `UPDATE "treatment_plan_items" SET "deliveredSessions" = 1 WHERE "id"='item-vfy'`,
+    );
+  }).then(() => null, (e) => e);
+  check("session counter writable after submit", !sessionTick, sessionTick?.message);
 
   await owner.query(
     `INSERT INTO "payments" ("id","tenantId","patientId","planId","amount","kind","method","receivedById")

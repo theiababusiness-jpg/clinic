@@ -82,6 +82,14 @@ enum ScheduleExceptionType {
   EXTRA_HOURS
 }
 
+enum WalkInStatus {
+  WAITING
+  CALLED
+  IN_CONSULTATION
+  DONE
+  CANCELLED
+}
+
 enum StockMovementKind {
   IN
   OUT
@@ -213,6 +221,7 @@ model Branch {
   createdAt DateTime @default(now())
 
   patientBranches PatientBranch[]
+  walkIns       WalkIn[]
   schedules       DoctorSchedule[]
   exceptions      ScheduleException[]
   appointments    Appointment[]
@@ -296,6 +305,7 @@ model Patient {
   documents   ClinicalDocument[]
   treatmentPlans TreatmentPlan[]
   waitlistEntries WaitlistEntry[]
+  walkIns       WalkIn[]
   labOrders     LabOrder[]
   payments    Payment[]
   invoices    Invoice[]
@@ -366,6 +376,7 @@ model Service {
   isActive             Boolean @default(true)
 
   appointments Appointment[]
+  walkIns      WalkIn[]
 
   @@unique([tenantId, code])
   @@index([tenantId, specialtyId])
@@ -387,6 +398,7 @@ model DoctorProfile {
   appointments Appointment[]
   encounters  Encounter[]
   labOrders   LabOrder[]
+  walkIns     WalkIn[]
 
   @@unique([tenantId, userId])
   @@index([tenantId])
@@ -456,6 +468,7 @@ model Appointment {
   transitions AppointmentTransition[]
   encounter   Encounter?
   waitlistBookings WaitlistEntry[]
+  walkIn      WalkIn?
 
   @@index([tenantId, startsAt])
   @@index([tenantId, doctorId, startsAt])
@@ -638,6 +651,10 @@ model TreatmentPlan {
   branchId    String
   titleAr     String
   titleEn     String?
+  // Links a revised plan to the plan it supersedes (re-approval required).
+  supersedesPlanId String?
+  supersedes  TreatmentPlan?      @relation("PlanRevisions", fields: [supersedesPlanId], references: [id], onDelete: SetNull)
+  revisions   TreatmentPlan[]     @relation("PlanRevisions")
   status      TreatmentPlanStatus @default(DRAFT)
   currency    String              @default("SAR")
   totalAmount Decimal             @db.Decimal(12, 2)
@@ -667,6 +684,9 @@ model TreatmentPlanItem {
   unitPrice       Decimal       @db.Decimal(12, 2)
   lineTotal       Decimal       @db.Decimal(12, 2)
   durationMinutes Int?
+  // Planned vs delivered sessions (0 = not session-tracked).
+  plannedSessions Int             @default(0)
+  deliveredSessions Int           @default(0)
 
   @@index([tenantId, planId])
   @@map("treatment_plan_items")
@@ -863,4 +883,28 @@ model StockMovement {
 
   @@index([tenantId, itemId, createdAt])
   @@map("stock_movements")
+}
+
+model WalkIn {
+  id           String       @id @default(cuid())
+  tenantId     String
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branchId     String
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  doctorId     String?
+  doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  serviceId    String?
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  status       WalkInStatus @default(WAITING)
+  checkedInAt  DateTime     @default(now())
+  calledAt     DateTime?
+  appointmentId String?     @unique
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  createdById  String
+  notes        String?
+
+  @@index([tenantId, branchId, status, checkedInAt])
+  @@map("walk_ins")
 }

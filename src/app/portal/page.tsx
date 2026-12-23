@@ -112,21 +112,24 @@ export default async function PortalPage() {
     const plansRes = await client.query<{
       id: string; title_ar: string; status: string; total_amount: string;
       currency: string; invoice_number: string | null; invoice_status: string | null;
+      supersedes_plan_id: string | null;
     }>(
       `SELECT tp."id", tp."titleAr" AS title_ar, tp."status",
               tp."totalAmount"::text AS total_amount, tp."currency",
-              inv."number" AS invoice_number, inv."status" AS invoice_status
+              inv."number" AS invoice_number, inv."status" AS invoice_status,
+              tp."supersedesPlanId" AS supersedes_plan_id
        FROM "treatment_plans" tp
        LEFT JOIN "invoices" inv ON inv."planId" = tp."id"
        WHERE tp."patientId" = $1 ORDER BY tp."createdAt" DESC`,
       [patientId],
     );
     const itemsRes = await client.query<{
-      plan_id: string; description_ar: string; quantity: number;
-      unit_price: string; line_total: string;
+      id: string; plan_id: string; description_ar: string; quantity: number;
+      unit_price: string; line_total: string; planned_sessions: number; delivered_sessions: number;
     }>(
-      `SELECT i."planId" AS plan_id, i."descriptionAr" AS description_ar, i."quantity",
-              i."unitPrice"::text AS unit_price, i."lineTotal"::text AS line_total
+      `SELECT i."id", i."planId" AS plan_id, i."descriptionAr" AS description_ar, i."quantity",
+              i."unitPrice"::text AS unit_price, i."lineTotal"::text AS line_total,
+              i."plannedSessions" AS planned_sessions, i."deliveredSessions" AS delivered_sessions
        FROM "treatment_plan_items" i
        JOIN "treatment_plans" tp ON tp."id" = i."planId"
        WHERE tp."patientId" = $1 ORDER BY i."id" ASC`,
@@ -166,13 +169,17 @@ export default async function PortalPage() {
       currency: p.currency,
       invoiceNumber: p.invoice_number,
       invoiceStatus: p.invoice_status,
+      supersedesPlanId: p.supersedes_plan_id,
       items: itemsRes.rows
         .filter((i) => i.plan_id === p.id)
         .map((i) => ({
+          id: i.id,
           descriptionAr: i.description_ar,
           quantity: i.quantity,
           unitPrice: i.unit_price,
           lineTotal: i.line_total,
+          plannedSessions: i.planned_sessions,
+          deliveredSessions: i.delivered_sessions,
         })),
       approvals: approvalsRes.rows
         .filter((a) => a.plan_id === p.id)

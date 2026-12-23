@@ -4,10 +4,13 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 export interface PlanItemData {
+  id?: string;
   descriptionAr: string;
   quantity: number;
   unitPrice: string;
   lineTotal: string;
+  plannedSessions?: number;
+  deliveredSessions?: number;
 }
 
 export interface PlanApprovalData {
@@ -29,6 +32,7 @@ export interface PlanData {
   approvals: PlanApprovalData[];
   invoiceNumber: string | null;
   invoiceStatus: string | null;
+  supersedesPlanId?: string | null;
 }
 
 export interface PaymentData {
@@ -75,6 +79,7 @@ interface LineRow {
   descriptionAr: string;
   quantity: number;
   unitPrice: number;
+  plannedSessions: number;
 }
 
 interface Props {
@@ -97,12 +102,14 @@ function PlanCard({
   patientName,
   isMinor,
   onRefresh,
+  canWrite,
 }: {
   plan: PlanData;
   mode: "staff" | "portal";
   patientName: string;
   isMinor: boolean;
   onRefresh: () => void;
+  canWrite?: boolean;
 }) {
   const router = useRouter();
   const [approverName, setApproverName] = useState(patientName);
@@ -147,16 +154,69 @@ function PlanCard({
         )}
       </div>
 
+      {plan.supersedesPlanId && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-100 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-900">
+          نسخة معدّلة (مسودة) تحل محل النسخة المعتمدة الأصلية — لا تُنفّذ حتى
+          تُعتمد بموافقة جديدة، وتُحسب جلساتها من الصفر.
+        </p>
+      )}
+
       <ul className="mt-3 divide-y divide-[var(--line)] text-sm">
         {plan.items.map((item, i) => (
-          <li key={i} className="flex flex-wrap gap-2 py-1.5">
+          <li key={i} className="flex flex-wrap items-center gap-2 py-1.5">
             <span className="text-[var(--ink)]">{item.descriptionAr}</span>
+            {(item.plannedSessions ?? 0) > 0 && (
+              <span className="rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-xs text-[var(--muted)] ring-1 ring-[var(--line)]">
+                الجلسات: {item.deliveredSessions ?? 0}/{item.plannedSessions}
+              </span>
+            )}
             <span className="ms-auto text-[var(--muted)]">
               {item.quantity} × {fmtMoney(item.unitPrice)} = {fmtMoney(item.lineTotal)} {plan.currency}
             </span>
+            {mode === "staff" && canWrite && item.id && (item.plannedSessions ?? 0) > 0 && (
+              <span className="flex gap-1">
+                <button
+                  type="button"
+                  disabled={busy || (item.deliveredSessions ?? 0) <= 0}
+                  onClick={() => void act(`/api/treatment-plan-items/${item.id}/sessions`, { delta: -1 })}
+                  className="rounded-md bg-white px-2 py-1 text-xs font-medium ring-1 ring-[var(--line)] disabled:opacity-50 dark:bg-slate-900"
+                  aria-label="إنقاص جلسة منجزة"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || (item.deliveredSessions ?? 0) >= (item.plannedSessions ?? 0)}
+                  onClick={() => void act(`/api/treatment-plan-items/${item.id}/sessions`, { delta: 1 })}
+                  className="rounded-md bg-teal-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50 dark:bg-teal-600"
+                >
+                  + جلسة منجزة
+                </button>
+              </span>
+            )}
           </li>
         ))}
       </ul>
+
+      {mode === "staff" && canWrite && plan.status === "APPROVED" && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void act(`/api/treatment-plans/${plan.id}/revise`, {
+              items: plan.items.map((item) => ({
+                descriptionAr: item.descriptionAr,
+                quantity: item.quantity,
+                unitPrice: Number(item.unitPrice),
+                plannedSessions: item.plannedSessions ?? 0,
+              })),
+            })
+          }
+          className="mt-4 rounded-lg bg-white px-4 py-2 font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60 dark:bg-slate-900 dark:text-teal-200"
+        >
+          إنشاء نسخة معدّلة (تتطلب موافقة جديدة)
+        </button>
+      )}
       <p className="mt-2 font-bold text-[var(--ink)]">
         الإجمالي: {fmtMoney(plan.totalAmount)} {plan.currency}
       </p>
@@ -284,7 +344,7 @@ function PlanCard({
 export default function TreatmentPlans(props: Props) {
   const router = useRouter();
   const [lines, setLines] = useState<LineRow[]>([
-    { serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0 },
+    { serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0, plannedSessions: 0 },
   ]);
   const [titleAr, setTitleAr] = useState("");
   const [branchId, setBranchId] = useState(props.branches[0]?.id ?? "");
@@ -307,6 +367,7 @@ export default function TreatmentPlans(props: Props) {
           descriptionAr: l.descriptionAr,
           quantity: l.quantity,
           unitPrice: l.unitPrice,
+          plannedSessions: l.plannedSessions,
         })),
       }),
     });
@@ -315,7 +376,7 @@ export default function TreatmentPlans(props: Props) {
     if (!res.ok) setError(data.error ?? "تعذّر إنشاء الخطة");
     else {
       setTitleAr("");
-      setLines([{ serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0 }]);
+      setLines([{ serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0, plannedSessions: 0 }]);
       router.refresh();
     }
   }
@@ -390,7 +451,7 @@ export default function TreatmentPlans(props: Props) {
 
           <div className="mt-4 space-y-3">
             {lines.map((line, i) => (
-              <div key={i} className="grid gap-2 rounded-xl bg-[var(--surface-soft)] p-3 sm:grid-cols-[1.2fr_1fr_80px_110px_auto]">
+              <div key={i} className="grid gap-2 rounded-xl bg-[var(--surface-soft)] p-3 sm:grid-cols-[1.2fr_1fr_70px_100px_90px_auto]">
                 <select
                   aria-label="خدمة"
                   value={line.serviceId}
@@ -429,6 +490,15 @@ export default function TreatmentPlans(props: Props) {
                   onChange={(e) => updateLine(i, { unitPrice: Number(e.target.value) })}
                   className={inputClass}
                 />
+                <input
+                  aria-label="الجلسات المخططة"
+                  type="number"
+                  min={0}
+                  title="الجلسات المخططة (0 = غير متعقب بالجلسات)"
+                  value={line.plannedSessions}
+                  onChange={(e) => updateLine(i, { plannedSessions: Number(e.target.value) })}
+                  className={inputClass}
+                />
                 <button
                   type="button"
                   disabled={lines.length <= 1}
@@ -444,7 +514,7 @@ export default function TreatmentPlans(props: Props) {
             <button
               type="button"
               onClick={() =>
-                setLines((prev) => [...prev, { serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0 }])
+                setLines((prev) => [...prev, { serviceId: "", descriptionAr: "", quantity: 1, unitPrice: 0, plannedSessions: 0 }])
               }
               className="rounded-lg bg-white px-4 py-2 font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 dark:bg-slate-900"
             >
@@ -477,6 +547,7 @@ export default function TreatmentPlans(props: Props) {
             patientName={props.patientName}
             isMinor={props.isMinor}
             onRefresh={() => undefined}
+            canWrite={props.canWrite}
           />
         ))
       )}

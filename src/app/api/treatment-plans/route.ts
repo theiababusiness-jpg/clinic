@@ -11,6 +11,7 @@ const ItemSchema = z.object({
   descriptionEn: z.string().max(300).optional(),
   quantity: z.number().int().min(1).max(100),
   unitPrice: z.number().min(0).max(1000000),
+  plannedSessions: z.number().int().min(0).max(365).default(0),
   durationMinutes: z.number().int().min(1).max(480).optional(),
 });
 
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
         unitPrice: number;
         lineTotal: number;
         durationMinutes: number | null;
+        plannedSessions: number;
       }[] = [];
       for (const item of body.items) {
         let unitPrice = item.unitPrice;
@@ -104,6 +106,7 @@ export async function POST(request: Request) {
           unitPrice: round2(unitPrice),
           lineTotal: round2(unitPrice * item.quantity),
           durationMinutes,
+          plannedSessions: item.plannedSessions,
         });
       }
 
@@ -121,12 +124,12 @@ export async function POST(request: Request) {
       for (const line of lines) {
         await client.query(
           `INSERT INTO "treatment_plan_items"
-           ("id","tenantId","planId","serviceId","descriptionAr","descriptionEn","quantity","unitPrice","lineTotal","durationMinutes")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+           ("id","tenantId","planId","serviceId","descriptionAr","descriptionEn","quantity","unitPrice","lineTotal","durationMinutes","plannedSessions","deliveredSessions")
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,0)`,
           [
             `item_${randomBytes(9).toString("hex")}`, tenantId, id, line.serviceId,
             line.descriptionAr, line.descriptionEn, line.quantity,
-            line.unitPrice, line.lineTotal, line.durationMinutes,
+            line.unitPrice, line.lineTotal, line.durationMinutes, line.plannedSessions,
           ],
         );
       }

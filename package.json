@@ -14,6 +14,8 @@
     "db:verify": "node scripts/verify-db.mjs",
     "db:dev": "node scripts/dev-db.mjs",
     "db:seed": "node scripts/seed-dev.mjs",
+    "e2e": "node scripts/run-e2e.mjs",
+    "worker:notifications": "node scripts/notification-worker.mjs",
     "db:backup": "node scripts/backup.mjs",
     "db:restore-drill": "node scripts/restore-drill.mjs",
     "postinstall": "prisma generate",

@@ -15,6 +15,7 @@ export const TABLES = [
   "doctor_schedules",
   "schedule_exceptions",
   "appointments",
+  "walk_ins",
   "waitlist_entries",
   "appointment_transitions",
   "encounters",
