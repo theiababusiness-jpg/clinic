@@ -16,6 +16,7 @@ import {
   PHYSIOTHERAPY_TEMPLATE,
 } from "@/modules/specialties/templates";
 import LogoutButton from "./logout-button";
+import PlatformConsole, { type PlatformTenant } from "./platform-console";
 import TodayList, { type TodayAppointment } from "./today-list";
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -71,31 +72,46 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   if (session.role === "PLATFORM_ENGINEER" || !session.tenantId) {
-    const counts = await queryGlobal<{ tenants: number }>(
-      `SELECT (SELECT count(*) FROM "tenants")::int AS tenants`,
+    const rows = await queryGlobal<{ tenants: PlatformTenant[] }>(
+      `SELECT platform_list_tenants() AS tenants`,
     );
+    const tenants = rows[0]?.tenants ?? [];
     return (
-      <main className="mx-auto max-w-3xl px-4 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-slate-900">لوحة مهندس المنصة</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">لوحة مهندس المنصة</h1>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <LogoutButton />
           </div>
         </div>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 text-slate-600 dark:text-slate-400">
           {session.name} — {session.email}
         </p>
-        <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
-          <h2 className="font-bold text-slate-900">العزل افتراضياً</h2>
-          <p className="mt-2 leading-relaxed text-slate-600">
-            لا يملك حساب المهندس أي وصول افتراضي إلى بيانات مرضى أي عيادة.
-            عدد العيادات المسجلة على المنصة:{" "}
-            <strong className="text-slate-900">{counts[0]?.tenants ?? 0}</strong>.
-            الوصول لبيانات عيادة بعينها يكون لاحقاً بموافقتها ومدة محددة
-            وسجل تدقيق (Break-glass).
+        <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+          <h2 className="font-bold text-slate-900 dark:text-slate-100">العزل افتراضياً</h2>
+          <p className="mt-2 leading-relaxed text-slate-600 dark:text-slate-400">
+            لا يملك حساب المهندس أي وصول افتراضي إلى بيانات مرضى أي عيادة،
+            وهذه اللوحة تدير العيادات والفروع والحسابات فقط دون أي محتوى
+            سريري. عدد العيادات:{" "}
+            <strong className="text-slate-900 dark:text-slate-100">{tenants.length}</strong>.
+            الوصول لبيانات عيادة بعينها يكون بموافقتها ومدة محددة وسجل
+            تدقيق (Break-glass).
           </p>
+          <ul className="mt-4 space-y-1 text-slate-700 dark:text-slate-300">
+            {tenants.map((t) => (
+              <li key={t.id}>
+                {t.nameAr}{" "}
+                <span dir="ltr" className="text-slate-400">
+                  /{t.slug} — {t.branches.length} فرع
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
+        <div className="mt-6">
+          <PlatformConsole tenants={tenants} />
+        </div>
       </main>
     );
   }

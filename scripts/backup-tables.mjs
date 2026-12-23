@@ -1,0 +1,27 @@
+// Parent-first table order shared by backup and restore.
+// "sessions" is intentionally excluded (bearer-token hashes).
+export const TABLES = [
+  "tenants",
+  "users",
+  "subscriptions",
+  "branches",
+  "specialties",
+  "services",
+  "doctor_profiles",
+  "memberships",
+  "patients",
+  "patient_branches",
+  "consents",
+  "doctor_schedules",
+  "schedule_exceptions",
+  "appointments",
+  "appointment_transitions",
+  "encounters",
+  "clinical_records",
+  "clinical_documents",
+  "tasks",
+  "notification_templates",
+  "notification_deliveries",
+  "audit_logs",
+  "custom_field_schemas",
+];
