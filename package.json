@@ -19,7 +19,7 @@
     "db:backup": "node scripts/backup.mjs",
     "db:restore-drill": "node scripts/restore-drill.mjs",
     "postinstall": "prisma generate",
-    "build:hostinger": "prisma generate && node scripts/migrate-deploy.mjs && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs && next build"
+    "build:hostinger": "prisma generate && node scripts/migrate-deploy.mjs && node scripts/setup-app-role.mjs && node scripts/seed-hostinger.mjs && next build"
   },
   "engines": {
     "node": ">=20"
