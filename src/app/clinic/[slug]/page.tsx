@@ -1,8 +1,16 @@
 import type { CSSProperties } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LocaleToggle from "@/components/locale-toggle";
 import ThemeToggle from "@/components/theme-toggle";
 import { queryGlobal } from "@/lib/db";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  t,
+  type Locale,
+} from "@/lib/i18n/dictionaries";
 
 export const instant = false;
 
@@ -70,20 +78,36 @@ function PinIcon() {
   );
 }
 
-const FEATURES = [
-  {
-    title: "مواعيد بلا انتظار مبهم",
-    body: "حجز مؤكد بوقت محدد، وتنبيه قبل الموعد، وقائمة انتظار تملأ الفراغات عند الإلغاء.",
-  },
-  {
-    title: "خطة تعرفها قبل أن تبدأ",
-    body: "عرض سعر واضح وموافقة موثقة قبل أي علاج، ومدفوع ومتبقٍّ يظهران لك دائماً.",
-  },
-  {
-    title: "خصوصية محفوظة",
-    body: "لا تفاصيل طبية في رسائل التذكير أبداً، وبياناتك معزولة ومعك حق سحب أي موافقة متى شئت.",
-  },
-];
+const FEATURES: Record<Locale, { title: string; body: string }[]> = {
+  ar: [
+    {
+      title: "مواعيد بلا انتظار مبهم",
+      body: "حجز مؤكد بوقت محدد، وتنبيه قبل الموعد، وقائمة انتظار تملأ الفراغات عند الإلغاء.",
+    },
+    {
+      title: "خطة تعرفها قبل أن تبدأ",
+      body: "عرض سعر واضح وموافقة موثقة قبل أي علاج، ومدفوع ومتبقٍّ يظهران لك دائماً.",
+    },
+    {
+      title: "خصوصية محفوظة",
+      body: "لا تفاصيل طبية في رسائل التذكير أبداً، وبياناتك معزولة ومعك حق سحب أي موافقة متى شئت.",
+    },
+  ],
+  en: [
+    {
+      title: "No vague waiting",
+      body: "A confirmed time, a reminder before your visit, and a waitlist that fills cancellations.",
+    },
+    {
+      title: "A plan you know upfront",
+      body: "A clear quote and documented consent before any treatment, with paid and remaining always visible.",
+    },
+    {
+      title: "Privacy respected",
+      body: "Reminders never contain clinical details, your data stays isolated, and any consent can be withdrawn.",
+    },
+  ],
+};
 
 export default async function ClinicPage({
   params,
@@ -98,6 +122,15 @@ export default async function ClinicPage({
   const clinic = rows[0]?.clinic;
   if (!clinic) notFound();
 
+  const jar = await cookies();
+  const cookieLocale = jar.get("clinic-locale")?.value;
+  const locale: Locale = isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
+  const isEn = locale === "en";
+  const clinicName = isEn ? clinic.nameEn : clinic.nameAr;
+  const otherName = isEn ? clinic.nameAr : clinic.nameEn;
+  const tagline = isEn
+    ? (clinic.taglineEn ?? clinic.taglineAr)
+    : (clinic.taglineAr ?? clinic.taglineEn);
   const brand = clinic.brandColor || "#0f766e";
   const rootStyle = { "--brand": brand } as CSSProperties;
 
@@ -129,20 +162,21 @@ export default async function ClinicPage({
               {clinic.nameAr.replace(/^عيادة\s*/, "").charAt(0) || "ع"}
             </span>
             <div>
-              <p className="font-bold leading-tight">{clinic.nameAr}</p>
-              <p dir="ltr" className="text-left text-xs text-slate-500 dark:text-slate-400">
-                {clinic.nameEn}
+              <p className="font-bold leading-tight">{clinicName}</p>
+              <p dir={isEn ? "rtl" : "ltr"} className="text-xs text-slate-500 dark:text-slate-400">
+                {otherName}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <LocaleToggle />
             <Link
               href="/login"
               className="rounded-full px-4 py-2 font-bold text-white shadow transition hover:opacity-90"
               style={{ background: "var(--brand)" }}
             >
-              حجز موعد
+              {t(locale, "clinic.bookAppointment")}
             </Link>
           </div>
         </div>
@@ -155,13 +189,16 @@ export default async function ClinicPage({
             className="mx-auto inline-flex rounded-full px-4 py-1 text-sm font-medium ring-1"
             style={{ background: "color-mix(in srgb, var(--brand) 10%, white)", color: "var(--brand)" }}
           >
-            مواعيد منظمة • متابعة حتى اكتمال العلاج
+            {t(locale, "clinic.organized")}
           </p>
           <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">
-            أهلاً بكم في {clinic.nameAr}
+            {isEn ? `Welcome to ${clinicName}` : `أهلاً بكم في ${clinicName}`}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-            {clinic.taglineAr ?? "رعاية طبية منظمة بمواعيد واضحة ومتابعة مستمرة حتى اكتمال العلاج."}
+            {tagline ??
+              (isEn
+                ? "Organized care with clear appointments and follow-up until treatment is complete."
+                : "رعاية طبية منظمة بمواعيد واضحة ومتابعة مستمرة حتى اكتمال العلاج.")}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -169,21 +206,21 @@ export default async function ClinicPage({
               className="rounded-full px-7 py-3.5 text-lg font-bold text-white shadow-xl transition hover:-translate-y-0.5 hover:opacity-95"
               style={{ background: "var(--brand)" }}
             >
-              احجز موعدك الآن
+              {t(locale, "clinic.bookNow")}
             </Link>
             <a
               href="#services"
               className="glass rounded-full px-7 py-3.5 text-lg font-bold text-slate-800 dark:text-slate-100"
             >
-              تصفح الخدمات
+              {t(locale, "clinic.browseServices")}
             </a>
           </div>
 
           <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-3 gap-3 sm:gap-4">
             {[
-              { value: clinic.services.length, label: "خدمة متاحة" },
-              { value: clinic.branches.length, label: "فرع لخدمتك" },
-              { value: clinic.timezone, label: "توقيت العيادة" },
+              { value: clinic.services.length, label: t(locale, "clinic.availableServices") },
+              { value: clinic.branches.length, label: t(locale, "clinic.branchesCount") },
+              { value: clinic.timezone, label: t(locale, "clinic.timezone") },
             ].map((s) => (
               <div key={s.label} className="glass lift-card rounded-2xl px-3 py-5">
                 <dd className="truncate text-xl font-bold sm:text-2xl" style={{ color: "var(--brand)" }}>
@@ -196,15 +233,18 @@ export default async function ClinicPage({
         </section>
 
         {/* About */}
-        <section aria-label="من نحن" className="reveal py-8" style={{ animationDelay: "0.1s" }}>
+        <section aria-label={t(locale, "clinic.about")} className="reveal py-8" style={{ animationDelay: "0.1s" }}>
           <div className="glass rounded-[2rem] p-7 sm:p-10">
-            <h2 className="text-2xl font-bold">من نحن</h2>
+            <h2 className="text-2xl font-bold">{t(locale, "clinic.about")}</h2>
             <p className="mt-3 max-w-3xl leading-loose text-slate-600 dark:text-slate-300">
-              {clinic.aboutAr ??
-                "نؤمن أن العلاج الجيد يبدأ بتنظيم جيد: مواعيد واضحة، وملف طبي يرافقك، وتذكيرات تحترم خصوصيتك."}
+              {(isEn ? clinic.aboutEn : clinic.aboutAr) ??
+                (isEn
+                  ? clinic.aboutAr ??
+                    "We believe great care starts with great organization: clear appointments, a record that follows you, and privacy-respecting reminders."
+                  : "نؤمن أن العلاج الجيد يبدأ بتنظيم جيد: مواعيد واضحة، وملف طبي يرافقك، وتذكيرات تحترم خصوصيتك.")}
             </p>
             <div className="mt-7 grid gap-4 sm:grid-cols-3">
-              {FEATURES.map((f, i) => (
+              {FEATURES[locale].map((f, i) => (
                 <article
                   key={f.title}
                   className="lift-card reveal rounded-2xl bg-white/70 p-5 ring-1 ring-slate-200/70 dark:bg-slate-800/60 dark:ring-slate-700/60"
@@ -219,12 +259,12 @@ export default async function ClinicPage({
         </section>
 
         {/* Services */}
-        <section id="services" aria-label="خدماتنا" className="reveal scroll-mt-28 py-8" style={{ animationDelay: "0.15s" }}>
+        <section id="services" aria-label={t(locale, "clinic.services")} className="reveal scroll-mt-28 py-8" style={{ animationDelay: "0.15s" }}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-bold">خدماتنا</h2>
+              <h2 className="text-2xl font-bold">{t(locale, "clinic.services")}</h2>
               <p className="mt-1 text-slate-500 dark:text-slate-400">
-                أسعار واضحة ومدد محددة — دون مفاجآت.
+                {t(locale, "clinic.servicesHint")}
               </p>
             </div>
           </div>
@@ -246,11 +286,11 @@ export default async function ClinicPage({
                       color: "var(--brand)",
                     }}
                   >
-                    {s.nameAr.charAt(0)}
+                    {(isEn ? s.nameEn : s.nameAr).charAt(0)}
                   </span>
-                  <h3 className="mt-4 text-lg font-bold">{s.nameAr}</h3>
-                  <p dir="ltr" className="mt-0.5 text-left text-sm text-slate-500 dark:text-slate-400">
-                    {s.nameEn}
+                  <h3 className="mt-4 text-lg font-bold">{isEn ? s.nameEn : s.nameAr}</h3>
+                  <p dir={isEn ? "rtl" : "ltr"} className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                    {isEn ? s.nameAr : s.nameEn}
                   </p>
                   <p className="mt-4 flex items-center gap-2 text-slate-700 dark:text-slate-200">
                     <span className="text-2xl font-bold" style={{ color: "var(--brand)" }}>
@@ -259,11 +299,11 @@ export default async function ClinicPage({
                     <span className="text-sm text-slate-500 dark:text-slate-400">{s.currency}</span>
                   </p>
                   <p className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <ClockIcon /> {s.durationMinutes} دقيقة
+                    <ClockIcon /> {s.durationMinutes} {t(locale, "common.minutes")}
                   </p>
                   {s.preparationRequired && (
                     <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-100 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-900">
-                      لهذه الخدمة متطلبات مسبقة — سيخبرك الاستقبال بها عند التأكيد.
+                      {t(locale, "clinic.prepRequired")}
                     </p>
                   )}
                   <Link
@@ -271,7 +311,7 @@ export default async function ClinicPage({
                     className="mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2 font-bold text-white transition hover:opacity-90"
                     style={{ background: "var(--brand)" }}
                   >
-                    <CalendarIcon /> احجز
+                    <CalendarIcon /> {t(locale, "clinic.book")}
                   </Link>
                 </li>
               ))}
@@ -280,14 +320,14 @@ export default async function ClinicPage({
         </section>
 
         {/* Branches */}
-        <section aria-label="فروعنا" className="reveal py-8" style={{ animationDelay: "0.2s" }}>
-          <h2 className="text-2xl font-bold">فروعنا</h2>
+        <section aria-label={t(locale, "clinic.branches")} className="reveal py-8" style={{ animationDelay: "0.2s" }}>
+          <h2 className="text-2xl font-bold">{t(locale, "clinic.branches")}</h2>
           <ul className="mt-5 flex flex-wrap gap-3">
             {clinic.branches.map((b) => (
               <li key={b.id} className="glass lift-card flex items-center gap-2 rounded-full px-5 py-3">
                 <span style={{ color: "var(--brand)" }}><PinIcon /></span>
-                <span className="font-medium">{b.nameAr}</span>
-                <span dir="ltr" className="text-sm text-slate-500 dark:text-slate-400">{b.nameEn}</span>
+                <span className="font-medium">{isEn ? b.nameEn : b.nameAr}</span>
+                <span dir={isEn ? "rtl" : "ltr"} className="text-sm text-slate-500 dark:text-slate-400">{isEn ? b.nameAr : b.nameEn}</span>
               </li>
             ))}
           </ul>
@@ -302,16 +342,17 @@ export default async function ClinicPage({
                 "linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, black))",
             }}
           >
-            <h2 className="text-2xl font-bold sm:text-3xl">جاهز تبدأ؟</h2>
+            <h2 className="text-2xl font-bold sm:text-3xl">{t(locale, "clinic.ready")}</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/85">
-              احجز في دقيقة، وسنرسل لك تأكيداً وتذكيراً يحترم خصوصيتك — بلا
-              أي تفاصيل طبية في الرسالة.
+              {isEn
+                ? "Book in a minute — we'll send a confirmation and reminder that respects your privacy, with no clinical details."
+                : "احجز في دقيقة، وسنرسل لك تأكيداً وتذكيراً يحترم خصوصيتك — بلا أي تفاصيل طبية في الرسالة."}
             </p>
             <Link
               href="/login"
               className="mt-6 inline-block rounded-full bg-white px-8 py-3.5 font-bold text-slate-900 shadow-lg transition hover:-translate-y-0.5"
             >
-              حجز موعد الآن
+              {t(locale, "clinic.bookNow")}
             </Link>
           </div>
         </section>
@@ -319,9 +360,9 @@ export default async function ClinicPage({
 
       <footer className="relative border-t border-slate-200/70 bg-white/60 backdrop-blur dark:border-slate-800 dark:bg-slate-900/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-slate-500 dark:text-slate-400 sm:px-6">
-          <p>{clinic.nameAr} — جميع الحقوق محفوظة</p>
+          <p>{clinicName} — {t(locale, "clinic.rights")}</p>
           <p>
-            التوقيت المحلي: <span dir="ltr">{clinic.timezone}</span>
+            {isEn ? "Local time" : "التوقيت المحلي"}: <span dir="ltr">{clinic.timezone}</span>
           </p>
         </div>
       </footer>

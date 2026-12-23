@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { getCurrentSession } from "@/lib/auth/session";
 import { withTenant } from "@/lib/db";
+import LocaleToggle from "./locale-toggle";
 import SidebarNav, { MobileNav } from "./sidebar-nav";
 import ThemeToggle from "./theme-toggle";
 import LogoutButton from "@/app/dashboard/logout-button";
@@ -65,6 +66,7 @@ export default async function DashboardShell({ children }: { children: ReactNode
             </p>
             <div className="mt-3 flex items-center gap-2">
               <ThemeToggle />
+              <LocaleToggle />
               <LogoutButton />
             </div>
           </div>
@@ -75,6 +77,7 @@ export default async function DashboardShell({ children }: { children: ReactNode
             <p className="truncate font-bold">{clinicName}</p>
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
+              <LocaleToggle />
               <LogoutButton />
             </div>
           </header>
