@@ -42,26 +42,26 @@ export default async function DashboardShell({ children }: { children: ReactNode
   return (
     <div style={rootStyle} className="min-h-screen bg-[var(--surface-soft)] text-[var(--ink)]">
       <div className="flex">
-        <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-e border-[var(--line)] bg-[var(--surface)] lg:flex">
-          <div className="flex items-center gap-3 px-5 py-5">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-[var(--line)] bg-[var(--surface)] lg:flex">
+          <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-4">
             <span
               aria-hidden="true"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-white shadow"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-base font-semibold text-white"
               style={{ background: "var(--brand)" }}
             >
               {clinicName.replace(/^عيادة\s*/, "").charAt(0)}
             </span>
             <div className="min-w-0">
-              <p className="truncate font-bold">{clinicName}</p>
-              <p className="truncate text-sm text-[var(--muted)]">مساحة عمل العيادة</p>
+              <p className="truncate text-sm font-semibold">{clinicName}</p>
+              <p className="truncate text-xs text-[var(--muted)]">مساحة عمل العيادة</p>
             </div>
           </div>
 
           <SidebarNav tenantSlug={tenant?.slug ?? ""} brandColor={brand} />
 
           <div className="mt-auto border-t border-[var(--line)] p-4">
-            <p className="font-medium">{session.name}</p>
-            <p className="truncate text-sm text-[var(--muted)]">
+            <p className="text-sm font-medium">{session.name}</p>
+            <p className="truncate text-xs text-[var(--muted)]">
               {ROLE_LABELS[session.role] ?? session.role} • <span dir="ltr">{session.email}</span>
             </p>
             <div className="mt-3 flex items-center gap-2">
@@ -73,8 +73,8 @@ export default async function DashboardShell({ children }: { children: ReactNode
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="glass sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3 lg:hidden">
-            <p className="truncate font-bold">{clinicName}</p>
+          <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-3 lg:hidden">
+            <p className="truncate text-sm font-semibold">{clinicName}</p>
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
               <LocaleToggle />

@@ -31,6 +31,22 @@ function matchesFilter(status: AppointmentStatus, filter: string): boolean {
   return status === filter;
 }
 
+export function TodaySkeleton() {
+  return (
+    <div className="mt-4 rounded-lg border border-[var(--line)] bg-[var(--surface)]" aria-busy="true">
+      <div className="space-y-3 p-4">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-4">
+            <div className="skeleton h-4 w-24" />
+            <div className="skeleton h-4 flex-1" />
+            <div className="skeleton h-6 w-20 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function TodayList({
   appointments,
   cancellationReasons,
@@ -63,8 +79,8 @@ export default function TodayList({
 
   return (
     <section aria-label="مواعيد اليوم" className="mt-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex-1">
           <label htmlFor="today-search" className="sr-only">
             بحث في مواعيد اليوم
           </label>
@@ -73,76 +89,107 @@ export default function TodayList({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث باسم المريض أو الخدمة…"
-            className="w-full rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-teal-600"
+            placeholder="بحث فوري باسم المريض أو الخدمة…"
+            className="w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
           />
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب الحالة">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              aria-pressed={filter === f.key}
-              className={
-                filter === f.key
-                  ? "rounded-full bg-teal-700 px-3 py-1.5 text-sm font-medium text-white dark:bg-teal-500 dark:text-slate-950"
-                  : "rounded-full bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--muted)] ring-1 ring-[var(--line)] hover:text-[var(--ink)]"
-              }
-            >
-              {f.label} {counts.get(f.key) ? `(${counts.get(f.key)})` : ""}
-            </button>
-          ))}
+          {FILTERS.map((f) => {
+            const active = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setFilter(f.key)}
+                aria-pressed={active}
+                className={
+                  active
+                    ? "rounded-md px-3 py-1.5 text-sm font-medium text-white"
+                    : "rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+                }
+                style={active ? { background: "var(--brand)" } : undefined}
+              >
+                {f.label}{" "}
+                <span className="tabular-nums">{counts.get(f.key) ?? 0}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-4 rounded-2xl bg-[var(--surface)] px-5 py-10 text-center text-[var(--muted)] ring-1 ring-[var(--line)]">
-          {appointments.length === 0
-            ? "لا مواعيد اليوم. سيظهر هنا كل حجز جديد فور إنشائه من الاستقبال."
-            : "لا نتائج مطابقة للبحث أو التصفية الحالية."}
-        </p>
-      ) : (
-        <ul className="mt-4 space-y-3">
-          {visible.map((a) => (
-            <li
-              key={a.id}
-              className="rounded-2xl bg-[var(--surface)] p-4 ring-1 ring-[var(--line)] transition hover:shadow-md md:p-5"
+        <div className="mt-4 rounded-lg border border-dashed border-[var(--line)] bg-[var(--surface)] px-5 py-10 text-center">
+          <p className="font-medium text-[var(--ink)]">
+            {appointments.length === 0 ? "لا مواعيد اليوم" : "لا نتائج مطابقة"}
+          </p>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            {appointments.length === 0
+              ? "سيظهر هنا كل حجز جديد فور إنشائه من الاستقبال."
+              : "جرّب كلمة بحث أخرى أو غيّر تصفية الحالة."}
+          </p>
+          {appointments.length === 0 && (
+            <Link
+              href="/dashboard/book"
+              className="mt-4 inline-block rounded-md px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+              style={{ background: "var(--brand)" }}
             >
-              <div className="grid items-center gap-3 md:grid-cols-[120px_1.2fr_1fr_auto]">
-                <span dir="ltr" className="font-mono text-sm font-medium text-[var(--muted)]">
-                  {a.startLabel}–{a.endLabel}
-                </span>
-                <span className="min-w-0">
-                  <Link
-                    href={`/dashboard/patients/${a.patientId}`}
-                    className="font-bold text-[var(--ink)] hover:text-teal-700 hover:underline dark:hover:text-teal-300"
-                  >
-                    {a.patientName}
-                  </Link>
-                  <span className="block truncate text-sm text-[var(--muted)]">{a.serviceName}</span>
-                </span>
-                <span>
-                  {(a.status === "IN_CONSULTATION" || a.status === "COMPLETED") && (
+              إنشاء أول حجز
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--surface)]">
+          <table className="w-full min-w-[720px] text-start">
+            <thead>
+              <tr className="border-b border-[var(--line)] text-xs text-[var(--muted)]">
+                <th scope="col" className="px-4 py-2.5 text-start font-medium">الوقت</th>
+                <th scope="col" className="px-4 py-2.5 text-start font-medium">المريض والخدمة</th>
+                <th scope="col" className="px-4 py-2.5 text-start font-medium">الحالة والإجراء</th>
+                <th scope="col" className="px-4 py-2.5 text-end font-medium">الزيارة</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {visible.map((a) => (
+                <tr key={a.id} className="hover:bg-[var(--surface-soft)]">
+                  <td className="px-4 py-3 align-middle">
+                    <span dir="ltr" className="whitespace-nowrap text-sm font-medium tabular-nums">
+                      {a.startLabel}–{a.endLabel}
+                    </span>
+                  </td>
+                  <td className="min-w-0 px-4 py-3 align-middle">
                     <Link
-                      href={`/dashboard/appointments/${a.id}/visit`}
-                      className="rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800"
+                      href={`/dashboard/patients/${a.patientId}`}
+                      className="font-semibold text-[var(--ink)] hover:underline"
                     >
-                      فتح الزيارة
+                      {a.patientName}
                     </Link>
-                  )}
-                </span>
-                <TransitionControl
-                  appointmentId={a.id}
-                  currentStatus={a.status}
-                  cancellationReasons={
-                    cancellationReasons[a.specialtyCode] ?? cancellationReasons.DENTAL ?? []
-                  }
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+                    <span className="block truncate text-sm text-[var(--muted)]">{a.serviceName}</span>
+                  </td>
+                  <td className="px-4 py-3 align-middle">
+                    <TransitionControl
+                      appointmentId={a.id}
+                      currentStatus={a.status}
+                      cancellationReasons={
+                        cancellationReasons[a.specialtyCode] ?? cancellationReasons.DENTAL ?? []
+                      }
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-end align-middle">
+                    {(a.status === "IN_CONSULTATION" || a.status === "COMPLETED") && (
+                      <Link
+                        href={`/dashboard/appointments/${a.id}/visit`}
+                        className="inline-block rounded-md px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+                        style={{ background: "var(--brand)" }}
+                      >
+                        فتح الزيارة
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

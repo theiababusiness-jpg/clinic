@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   REASON_REQUIRED_STATUSES,
@@ -10,14 +10,14 @@ import {
 } from "@/modules/appointments/state-machine";
 
 const STATUS_STYLES: Record<AppointmentStatus, string> = {
-  BOOKED: "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700",
-  CONFIRMED: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900",
-  ARRIVED: "bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-950 dark:text-cyan-300 dark:ring-cyan-900",
-  WAITING: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-900",
-  IN_CONSULTATION: "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:ring-violet-900",
-  COMPLETED: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900",
-  CANCELLED: "bg-red-50 text-red-700 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900",
-  NO_SHOW: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:ring-rose-900",
+  BOOKED: "bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700",
+  CONFIRMED: "bg-blue-50 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:ring-blue-900",
+  ARRIVED: "bg-cyan-50 text-cyan-800 ring-cyan-200 dark:bg-cyan-950 dark:text-cyan-200 dark:ring-cyan-900",
+  WAITING: "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-900",
+  IN_CONSULTATION: "bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:ring-violet-900",
+  COMPLETED: "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-900",
+  CANCELLED: "bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-950 dark:text-rose-200 dark:ring-rose-900",
+  NO_SHOW: "bg-orange-50 text-orange-800 ring-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:ring-orange-900",
 };
 
 const REASON_LABELS: Record<string, string> = {
@@ -40,12 +40,25 @@ export default function TransitionControl({
   cancellationReasons,
 }: Props) {
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<AppointmentStatus | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const nextStatuses = TRANSITIONS[currentStatus];
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [menuOpen]);
 
   async function confirm(target: AppointmentStatus, targetReason?: string) {
     setBusy(true);
@@ -63,6 +76,7 @@ export default function TransitionControl({
       }
       setPendingTarget(null);
       setReason("");
+      setMenuOpen(false);
       router.refresh();
     } catch {
       setError("تعذّر الاتصال بالخادم");
@@ -72,6 +86,7 @@ export default function TransitionControl({
   }
 
   function onPick(target: AppointmentStatus) {
+    setMenuOpen(false);
     if (REASON_REQUIRED_STATUSES.includes(target)) {
       setPendingTarget(target);
       setReason(cancellationReasons[0] ?? "other");
@@ -81,37 +96,59 @@ export default function TransitionControl({
   }
 
   return (
-    <div className="ms-auto">
+    <div className="flex items-center gap-2">
       <span
-        className={`inline-block rounded-full px-3 py-1 text-sm font-medium ring-1 ${STATUS_STYLES[currentStatus]}`}
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${STATUS_STYLES[currentStatus]}`}
       >
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
         {STATUS_LABELS_AR[currentStatus]}
       </span>
-      {nextStatuses.length > 0 && (
-        <span className="mt-1 flex flex-wrap gap-1">
-          {nextStatuses.map((s) => (
-            <button
-              key={s}
-              type="button"
-              disabled={busy}
-              onClick={() => onPick(s)}
-              className="rounded-md bg-white px-2 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 disabled:opacity-60 dark:bg-slate-800 dark:text-teal-200 dark:ring-teal-800 dark:hover:bg-slate-700"
+
+      {nextStatuses.length > 0 && !pendingTarget && (
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label="إجراءات الموعد"
+            disabled={busy}
+            onClick={() => setMenuOpen((v) => !v)}
+            className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-sm leading-none text-[var(--muted)] hover:border-zinc-300 hover:text-[var(--ink)] disabled:opacity-60 dark:hover:border-zinc-600"
+          >
+            •••
+          </button>
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute end-0 top-full z-30 mt-1 min-w-[170px] rounded-md border border-[var(--line)] bg-[var(--surface)] py-1 shadow-sm"
             >
-              {STATUS_LABELS_AR[s]}
-            </button>
-          ))}
-        </span>
+              {nextStatuses.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => onPick(s)}
+                  className="flex w-full items-center px-3 py-1.5 text-start text-sm text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-60"
+                >
+                  {STATUS_LABELS_AR[s]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
+
       {pendingTarget && (
-        <span className="mt-2 flex flex-wrap items-center gap-2">
-          <label htmlFor={`reason-${appointmentId}`} className="text-sm text-slate-600">
+        <span className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`reason-${appointmentId}`} className="text-sm text-[var(--muted)]">
             السبب:
           </label>
           <select
             id={`reason-${appointmentId}`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="rounded-md border border-slate-300 px-2 py-1 text-sm"
+            className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-sm"
           >
             {cancellationReasons.map((r) => (
               <option key={r} value={r}>
@@ -123,23 +160,25 @@ export default function TransitionControl({
             type="button"
             disabled={busy || !reason}
             onClick={() => void confirm(pendingTarget, reason)}
-            className="rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+            className="rounded-md bg-rose-700 px-3 py-1 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-60"
           >
             تأكيد {STATUS_LABELS_AR[pendingTarget]}
           </button>
           <button
             type="button"
+            disabled={busy}
             onClick={() => setPendingTarget(null)}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:text-slate-800"
+            className="rounded-md px-2 py-1 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
           >
-            إلغاء
+            تراجع
           </button>
         </span>
       )}
+
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <span role="alert" className="text-sm text-rose-700 dark:text-rose-300">
           {error}
-        </p>
+        </span>
       )}
     </div>
   );

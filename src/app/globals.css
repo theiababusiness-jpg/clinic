@@ -5,32 +5,32 @@
 :root {
   --brand: #0f766e;
   --surface: #ffffff;
-  --surface-soft: #f1f5f9;
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
+  --surface-soft: #fafafa;
+  --ink: #18181b;
+  --muted: #71717a;
+  --line: #e4e4e7;
   color-scheme: light;
 }
 
 html.dark {
-  --surface: #0f172a;
-  --surface-soft: #1e293b;
-  --ink: #e2e8f0;
-  --muted: #94a3b8;
-  --line: #334155;
+  --surface: #18181b;
+  --surface-soft: #09090b;
+  --ink: #f4f4f5;
+  --muted: #a1a1aa;
+  --line: #27272a;
   color-scheme: dark;
 }
 
 body {
   font-family:
     "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #fafafa;
+  color: #18181b;
 }
 
 html.dark body {
-  background-color: #020617;
-  color: #e2e8f0;
+  background-color: #09090b;
+  color: #f4f4f5;
 }
 
 /* Visible focus everywhere (UI Visual Composition skill). */
@@ -73,44 +73,52 @@ html.dark .divide-slate-100 > * {
   border-color: var(--line);
 }
 
+/*
+ * Disciplined surfaces (ui-design-system-rules-merged): flat panels with
+ * 1px borders, no glass/gradients/heavy elevation on operational UI.
+ * `.glass` is kept as a deprecated alias mapping to a plain panel so
+ * not-yet-migrated screens stay readable until their batch arrives.
+ */
 .glass {
-  background: color-mix(in srgb, var(--surface) 68%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
-  box-shadow: 0 8px 32px rgb(15 23 42 / 0.08);
-}
-
-html.dark .glass {
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-  border-color: rgb(255 255 255 / 0.12);
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .lift-card {
-  transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 0.15s ease;
 }
 
 .lift-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 40px rgb(15 23 42 / 0.14);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(18px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .reveal {
-  animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 0.25s ease both;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  background: var(--line);
+  border-radius: 0.375rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
