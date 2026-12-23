@@ -16,7 +16,13 @@ export async function queueAppointmentNotification(
     tenantId: string;
     patientId: string;
     appointmentId: string;
-    code: "appointment_created" | "appointment_reminder" | "appointment_cancelled";
+    code:
+      | "appointment_created"
+      | "appointment_reminder"
+      | "appointment_cancelled"
+      | "waitlist_offer"
+      | "no_show_followup"
+      | "lab_result_ready";
     scheduledAtUtcWall: string;
   },
 ): Promise<void> {

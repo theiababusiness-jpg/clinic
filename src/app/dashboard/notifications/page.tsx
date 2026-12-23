@@ -13,6 +13,9 @@ const CODE_LABELS: Record<string, string> = {
   appointment_created: "تأكيد حجز",
   appointment_reminder: "تذكير موعد",
   appointment_cancelled: "إلغاء موعد",
+  waitlist_offer: "عرض موعد من الانتظار",
+  no_show_followup: "متابعة غياب",
+  lab_result_ready: "نتيجة مختبر جاهزة",
 };
 
 const STATUS_LABELS: Record<string, string> = {

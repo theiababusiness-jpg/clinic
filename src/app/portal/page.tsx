@@ -6,6 +6,7 @@ import { withTenant } from "@/lib/db";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import LogoutButton from "@/app/dashboard/logout-button";
 import ConsentControl from "@/app/dashboard/patients/[id]/consent-control";
+import WaitlistActions from "./waitlist-actions";
 import TreatmentPlans, {
   type PaymentData,
   type PlanData,
@@ -17,6 +18,9 @@ const CODE_LABELS: Record<string, string> = {
   appointment_created: "تأكيد حجز موعد",
   appointment_reminder: "تذكير بموعد قادم",
   appointment_cancelled: "إشعار إلغاء موعد",
+  waitlist_offer: "عرض موعد من قائمة الانتظار",
+  no_show_followup: "متابعة من العيادة",
+  lab_result_ready: "نتيجة مختبر جاهزة",
 };
 
 function formatRiyadh(utcWallText: string): string {
@@ -81,6 +85,17 @@ export default async function PortalPage() {
     const docsRes = await client.query<{ id: string; kind: string; created_text: string }>(
       `SELECT "id", "kind", "createdAt"::text AS created_text
        FROM "clinical_documents" WHERE "patientId" = $1 ORDER BY "createdAt" DESC LIMIT 20`,
+      [patientId],
+    );
+    const waitRes = await client.query<{
+      id: string; status: string; proposed_text: string | null; service_name: string | null;
+    }>(
+      `SELECT w."id", w."status",
+              w."proposedStartsAt"::text AS proposed_text,
+              s."name_ar" AS service_name
+       FROM "waitlist_entries" w
+       LEFT JOIN "services" s ON s."id" = COALESCE(w."proposedServiceId", w."serviceId")
+       WHERE w."patientId" = $1 ORDER BY w."createdAt" DESC LIMIT 10`,
       [patientId],
     );
     const consentRes = await client.query<{ type: string; status: string }>(
@@ -187,6 +202,7 @@ export default async function PortalPage() {
       appointments: apptRes.rows,
       notifications: notifRes.rows,
       documents: docsRes.rows,
+      waitlist: waitRes.rows,
       consents: CONSENT_TYPES.map((t) => ({
         type: t,
         status: effective.get(t) ?? "WITHDRAWN",
@@ -297,6 +313,30 @@ export default async function PortalPage() {
             </ul>
           )}
         </section>
+
+        {data.waitlist.length > 0 && (
+          <section aria-label="عروض قائمة الانتظار" className="mt-8 rounded-2xl bg-[var(--surface)] ring-1 ring-[var(--line)]">
+            <h2 className="border-b border-[var(--line)] px-5 py-4 font-bold">عروض قائمة الانتظار</h2>
+            <ul className="divide-y divide-[var(--line)]">
+              {data.waitlist.map((w) => (
+                <li key={w.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                  <span className="font-medium">{w.service_name ?? "موعد"}</span>
+                  {w.proposed_text && <span>{formatRiyadh(w.proposed_text)}</span>}
+                  <span className="rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                    {w.status === "OFFERED"
+                      ? "معروض عليك"
+                      : w.status === "BOOKED"
+                        ? "تم الحجز"
+                        : w.status === "WAITING"
+                          ? "بانتظار عرض"
+                          : w.status}
+                  </span>
+                  {w.status === "OFFERED" && <WaitlistActions entryId={w.id} />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section aria-label="خطط علاجي" className="mt-8">
           <h2 className="mb-4 text-xl font-bold">خطط علاجي ومدفوعاتي</h2>

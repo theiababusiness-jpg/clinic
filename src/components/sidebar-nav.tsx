@@ -6,8 +6,10 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/dashboard", label: "لوحة اليوم" },
   { href: "/dashboard/book", label: "حجز جديد" },
+  { href: "/dashboard/waitlist", label: "قائمة الانتظار" },
   { href: "/dashboard/clinic", label: "إعدادات العيادة" },
   { href: "/dashboard/tasks", label: "المهام" },
+  { href: "/dashboard/lab", label: "المختبر" },
   { href: "/dashboard/notifications", label: "الإشعارات" },
 ];
 

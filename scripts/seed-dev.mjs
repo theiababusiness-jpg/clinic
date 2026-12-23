@@ -114,6 +114,7 @@ const users = [
   ["user-reception", "reception@noor.test", "موظف الاستقبال", false],
   ["user-doctor", "doctor@noor.test", "طبيب الأسنان", false],
   ["user-patient", "patient@noor.test", "سارة محمد التجريبية", false],
+  ["user-lab", "lab@noor.test", "فني المختبر", false],
   ["user-engineer", "platform@clinic-saas.local", "مهندس المنصة", true],
 ];
 for (const [id, email, name, eng] of users) {
@@ -131,6 +132,7 @@ const memberships = [
   ["mem-reception", "user-reception", "RECEPTION", ["branch-demo"], null],
   ["mem-doctor", "user-doctor", "DOCTOR", ["branch-demo"], null],
   ["mem-patient", "user-patient", "PATIENT", [], "pat-demo-1"],
+  ["mem-lab", "user-lab", "LAB", ["branch-demo"], null],
 ];
 for (const [id, userId, role, branchIds, patientId] of memberships) {
   await db.query(
@@ -273,6 +275,6 @@ await db.query(
 await db.end();
 console.log("SEED_OK tenant=tenant-demo (noor-dental)");
 console.log(`Dev logins (password: ${PASSWORD}):`);
-console.log("  owner@noor.test / reception@noor.test / doctor@noor.test / patient@noor.test");
+console.log("  owner@noor.test / reception@noor.test / doctor@noor.test / patient@noor.test / lab@noor.test");
 console.log("  platform@clinic-saas.local (engineer, no clinic data access)");
 console.log(`Today (${today}, Asia/Riyadh): 3 appointments seeded.`);

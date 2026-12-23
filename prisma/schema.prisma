@@ -82,6 +82,22 @@ enum ScheduleExceptionType {
   EXTRA_HOURS
 }
 
+enum LabOrderStatus {
+  ORDERED
+  RESULT_ENTERED
+  APPROVED
+  REJECTED
+}
+
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  BOOKED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
 enum TreatmentPlanStatus {
   DRAFT
   PENDING_APPROVAL
@@ -153,6 +169,8 @@ model Tenant {
   notificationDeliveries NotificationDelivery[]
   auditLogs              AuditLog[]
   fieldSchemas           CustomFieldSchema[]
+  waitlistEntries        WaitlistEntry[]
+  labOrders              LabOrder[]
   treatmentPlans         TreatmentPlan[]
   treatmentPlanItems     TreatmentPlanItem[]
   planApprovals          PlanApproval[]
@@ -356,6 +374,7 @@ model DoctorProfile {
   exceptions  ScheduleException[]
   appointments Appointment[]
   encounters  Encounter[]
+  labOrders   LabOrder[]
 
   @@unique([tenantId, userId])
   @@index([tenantId])
@@ -418,11 +437,13 @@ model Appointment {
   currency                String  @default("SAR")
   customFields            Json    @default("{}")
   bookedById              String
+  followUpTaskId          String?
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
 
   transitions AppointmentTransition[]
   encounter   Encounter?
+  waitlistBookings WaitlistEntry[]
 
   @@index([tenantId, startsAt])
   @@index([tenantId, doctorId, startsAt])
@@ -462,6 +483,7 @@ model Encounter {
   records   ClinicalRecord[]
   documents ClinicalDocument[]
   treatmentPlans TreatmentPlan[]
+  labOrders LabOrder[]
 
   @@index([tenantId, patientId])
   @@map("encounters")
@@ -484,6 +506,8 @@ model ClinicalRecord {
   signedAt      DateTime?
   createdAt     DateTime           @default(now())
 
+  labOrderResult LabOrder?
+
   @@unique([encounterId, version])
   @@index([tenantId, encounterId])
   @@map("clinical_records")
@@ -503,6 +527,8 @@ model ClinicalDocument {
   mimeType    String
   uploadedById String
   createdAt   DateTime  @default(now())
+
+  labResults LabOrder[]
 
   @@index([tenantId, patientId])
   @@map("clinical_documents")
@@ -595,6 +621,8 @@ model TreatmentPlan {
   tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   patientId   String
   patient     Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  waitlistEntries WaitlistEntry[]
+  labOrders     LabOrder[]
   encounterId String?
   encounter   Encounter?          @relation(fields: [encounterId], references: [id], onDelete: SetNull)
   branchId    String
@@ -718,4 +746,68 @@ model InvoiceItem {
 
   @@index([tenantId, invoiceId])
   @@map("invoice_items")
+}
+
+model WaitlistEntry {
+  id                  String         @id @default(cuid())
+  tenantId            String
+  tenant              Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId           String
+  patient             Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branchId            String
+  doctorId            String?
+  serviceId           String?
+  preferredDate       DateTime?      @db.Date
+  windowStartMinute   Int?
+  windowEndMinute     Int?
+  notes               String?
+  status              WaitlistStatus @default(WAITING)
+  proposedStartsAt    DateTime?
+  proposedDoctorId    String?
+  proposedServiceId   String?
+  proposedAppointmentId String?
+  bookedAppointmentId String?
+  bookedAppointment   Appointment?   @relation(fields: [bookedAppointmentId], references: [id], onDelete: SetNull)
+  offerExpiresAt      DateTime?
+  createdById         String
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([tenantId, status, preferredDate])
+  @@index([tenantId, branchId, doctorId, status])
+  @@map("waitlist_entries")
+}
+
+model LabOrder {
+  id               String         @id @default(cuid())
+  tenantId         String
+  tenant           Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  patientId        String
+  patient          Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  encounterId      String
+  encounter        Encounter      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  doctorId         String
+  doctor           DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  testNameAr       String
+  testNameEn       String?
+  priority         String         @default("ROUTINE")
+  notes            String?
+  status           LabOrderStatus @default(ORDERED)
+  resultBody       String?
+  resultDocumentId String?
+  resultDocument   ClinicalDocument? @relation(fields: [resultDocumentId], references: [id], onDelete: SetNull)
+  resultRecordId   String?        @unique
+  resultRecord     ClinicalRecord? @relation(fields: [resultRecordId], references: [id], onDelete: SetNull)
+  orderedById      String
+  resultEnteredById String?
+  resultEnteredAt  DateTime?
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectionReason  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([tenantId, patientId, status])
+  @@index([tenantId, encounterId])
+  @@map("lab_orders")
 }

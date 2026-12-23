@@ -8,6 +8,7 @@ import { can } from "@/modules/access/permissions";
 import { STATUS_LABELS_AR } from "@/modules/appointments/state-machine";
 import { DENTAL_TEMPLATE, PHYSIOTHERAPY_TEMPLATE } from "@/modules/specialties/templates";
 import CreateEncounterButton from "./create-encounter-button";
+import LabOrderForm from "./lab-order-form";
 import VisitWorkspace, { type VisitRecordItem } from "./visit-workspace";
 
 export const instant = false;
@@ -88,11 +89,20 @@ export default async function VisitPage({
       );
       records = recRes.rows;
     }
-    return { appt, encounter, records };
+    let labOrders: { test_name_ar: string; status: string }[] = [];
+    if (encounter) {
+      const labRes = await client.query<{ test_name_ar: string; status: string }>(
+        `SELECT "testNameAr" AS test_name_ar, "status" FROM "lab_orders"
+         WHERE "encounterId" = $1 ORDER BY "createdAt" DESC`,
+        [encounter.id],
+      );
+      labOrders = labRes.rows;
+    }
+    return { appt, encounter, records, labOrders };
   });
 
   if (!data) notFound();
-  const { appt, encounter, records } = data;
+  const { appt, encounter, records, labOrders } = data;
 
   const resource = { tenantId, branchId: appt.branch_id };
   const canWrite =
@@ -171,6 +181,26 @@ export default async function VisitPage({
             fields={[...template.encounterCustomFields]}
             records={items}
           />
+          <section aria-label="طلبات المختبر" className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <h2 className="font-bold text-slate-900 dark:text-slate-100">
+              طلبات المختبر في هذه الزيارة
+            </h2>
+            {labOrders.length === 0 ? (
+              <p className="mt-2 text-slate-500 dark:text-slate-400">لا طلبات بعد.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+                {labOrders.map((o, i) => (
+                  <li key={i} className="flex flex-wrap items-center gap-3 py-2">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{o.test_name_ar}</span>
+                    <span className="ms-auto rounded-full bg-teal-50 px-3 py-1 text-sm font-medium text-teal-800 ring-1 ring-teal-100 dark:bg-teal-950 dark:text-teal-300">
+                      {o.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canWrite && <LabOrderForm encounterId={encounter.id} />}
+          </section>
         </div>
       )}
     </main>
