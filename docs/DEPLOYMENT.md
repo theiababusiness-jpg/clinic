@@ -73,10 +73,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO clinic_ap
    `theiababusiness-jpg/clinic`، الفرع `main`.
 3. **إعدادات البناء**: Framework preset = **Next.js**، Node version =
    **22.x**، Package manager = **npm** (يُثبّت بـ `npm ci` لوجود
-   `package-lock.json`)، Build command = `npm run build` كما هو —
-   السكربت الافتراضي نفسه صار: `prisma generate && prisma migrate deploy
-   && node scripts/setup-app-role.mjs && node scripts/seed-prod.mjs
-   && next build`، فلا حاجة لتغيير أمر البناء في اللوحة متى كان
+   `package-lock.json`)، Build command = `npm run build:hostinger`.
+   السكربت المنصوص عليه ينفّذ `prisma generate` ثم الترحيلات ودور قاعدة
+   البيانات والبذرة التجريبية ثم `next build`؛ فلا حاجة لتغيير أمر البناء
+   في اللوحة متى كان
    `DATABASE_URL` مضبوطًا (وهو نفسه `build:hostinger`). تنبيه: أي بناء
    (محلي أو سحابي) يحتاج قاعدة متصلة وإلا توقف عند خطوة الـ migrate —
    محليًا شغّل `npm run db:dev` أولًا.
