@@ -9,6 +9,7 @@ import BreakGlassPanel, { type EngineerOption, type GrantItem } from "./break-gl
 import BrandPicker from "./brand-picker";
 import DataPanel from "./data-panel";
 import ClinicSettingsForms, { type OptionItem, type ServiceItem } from "./settings-forms";
+import PasswordChangeForm from "./password-change-form";
 
 export const instant = false;
 
@@ -165,6 +166,9 @@ export default async function ClinicSettingsPage() {
       </div>
       <div className="mt-6">
         <BrandPicker initialColor={data.brandColor} canManage={canGrant} />
+      </div>
+      <div className="mt-6">
+        <PasswordChangeForm />
       </div>
       <div className="mt-6">
         <BreakGlassPanel grants={data.grants} engineers={engineers} canGrant={canGrant} />
